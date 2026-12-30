@@ -41,6 +41,8 @@ public:
     util::Signaler<void(QTreeWidgetItem*)> onTreeViewUpdated;
     util::Signaler<void(core::ObjectNode*)> onSelectionChanged;
     util::Signaler<void(int)> onScrollUpdated;
+    util::Signaler<void()> onImportLayersRequested;
+    util::Signaler<void()> onExportSelectedLayersRequested;
 
     // for Notifiers
     void notifyViewUpdated();
@@ -85,6 +87,7 @@ private:
     bool updateItemHeights(QTreeWidgetItem* aItem);
 
     void onTimeLineModified(core::TimeLineEvent&, bool);
+    void onNodeAttributeModified(core::ObjectNode&, bool);
     void onItemChanged(QTreeWidgetItem* aItem, int aColumn);
     void onItemClicked(QTreeWidgetItem* aItem, int aColumn);
     void onItemDoubleClicked(QTreeWidgetItem* aItem, int aColumn);
@@ -107,6 +110,7 @@ private:
     GUIResources& mGUIResources;
     util::LinkPointer<core::Project> mProject;
     util::SlotId mTimeLineSlot;
+    util::SlotId mNodeAttributeSlot;
 
     bool mStoreInsert;
     QVector<util::TreePos> mRemovedPositions;
@@ -125,6 +129,8 @@ private:
     QAction* mObjectAction;
     QAction* mFolderAction;
     QAction* mImportPSDSequenceAction;
+    QAction* mImportLayersAction;
+    QAction* mExportSelectedLayersAction;
     QAction* mExportCurrentFrameAction;
     QAction* mDeleteAction;
     bool mSpacePressed;

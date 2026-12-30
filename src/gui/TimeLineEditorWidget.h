@@ -106,6 +106,7 @@ private:
     void updateTimeCursorPos();
     void drawOnionSkinMarkers(QPainter& aPainter) const;
     void drawTimeLineBoundaries(QPainter& aPainter) const;
+    void drawCurrentFrameLabel(QPainter& aPainter) const;
     void setOnionSkinFlag(bool aPrevious, int aFrame);
     void setTimeLineBoundary(bool aStart, int aFrame);
     void resetTimeLineBoundaries();

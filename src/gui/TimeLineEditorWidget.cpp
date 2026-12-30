@@ -38,10 +38,12 @@ void TimeCursor::paintEvent(QPaintEvent* aEvent) {
     const QBrush kBrushBody(mBodyColor);
     const QBrush kBrushEdge(mEdgeColor);
 
-    painter.setPen(QPen(kBrushEdge, 1));
-    painter.setBrush(kBrushBody);
+    painter.setPen(QPen(QColor("#00FF00"), 1));
+    painter.setBrush(Qt::NoBrush);
     painter.drawLine(range + QPoint(0, range.y()), range + QPoint(0, this->geometry().height()));
 
+    painter.setPen(QPen(kBrushEdge, 1));
+    painter.setBrush(kBrushBody);
     painter.setRenderHint(QPainter::Antialiasing);
     painter.drawEllipse(QPointF(range), range.x() - static_cast<qreal>(0.5f), range.y() - static_cast<qreal>(0.5f));
 
@@ -357,8 +359,33 @@ void TimeLineEditorWidget::paintEvent(QPaintEvent* aEvent) {
         );
         drawTimeLineBoundaries(painter);
         drawOnionSkinMarkers(painter);
+        drawCurrentFrameLabel(painter);
     }
     painter.end();
+}
+
+void TimeLineEditorWidget::drawCurrentFrameLabel(QPainter& aPainter) const {
+    const QString text = QString::number(mEditor->currentFrame().get());
+    const QFontMetrics metrics(aPainter.font());
+    const QSize textSize = metrics.size(Qt::TextSingleLine, text);
+    const int padding = 4;
+    const int boxWidth = textSize.width() + padding * 2;
+    const int boxHeight = textSize.height() + 2;
+    const int cursorX =
+        mEditor->currentTimeCursorPos().x() - static_cast<int>(mCamera->leftTopPos().x());
+    int left = cursorX + 8;
+    if (left + boxWidth > width())
+        left = cursorX - boxWidth - 8;
+    left = qBound(0, left, qMax(0, width() - boxWidth));
+
+    const QRect box(left, 1, boxWidth, boxHeight);
+    aPainter.save();
+    aPainter.setPen(QPen(palette().color(QPalette::ToolTipBase).darker(125), 1));
+    aPainter.setBrush(palette().color(QPalette::ToolTipBase));
+    aPainter.drawRoundedRect(box, 3, 3);
+    aPainter.setPen(palette().color(QPalette::ToolTipText));
+    aPainter.drawText(box, Qt::AlignCenter, text);
+    aPainter.restore();
 }
 
 void TimeLineEditorWidget::drawTimeLineBoundaries(QPainter& aPainter) const {

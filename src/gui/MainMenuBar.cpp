@@ -152,8 +152,6 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
         }
         auto saveProject = new QAction(tr("Save Project"), this);
         auto saveProjectAs = new QAction(tr("Save Project As..."), this);
-        auto importLayers = new QAction(tr("Import layers..."), this);
-        auto exportSelectedLayers = new QAction(tr("Export Selected Layers..."), this);
         auto closeProject = new QAction(tr("Close Project"), this);
         auto exportWindow = new QAction(tr("Export Project"), this);
         auto exportAs = new QMenu(tr("(Legacy) Export Project As..."), this);
@@ -182,8 +180,6 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
 
         mProjectActions.push_back(saveProject);
         mProjectActions.push_back(saveProjectAs);
-        mProjectActions.push_back(importLayers);
-        mProjectActions.push_back(exportSelectedLayers);
         mProjectActions.push_back(closeProject);
         mProjectActions.push_back(exportWindow);
         mProjectActions.push_back(exportAs->menuAction());
@@ -192,8 +188,6 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
         connect(openProject, &QAction::triggered, mainWindow, &MainWindow::onOpenProjectTriggered);
         connect(saveProject, &QAction::triggered, mainWindow, &MainWindow::onSaveProjectTriggered);
         connect(saveProjectAs, &QAction::triggered, mainWindow, &MainWindow::onSaveProjectAsTriggered);
-        connect(importLayers, &QAction::triggered, mainWindow, &MainWindow::onImportLayersTriggered);
-        connect(exportSelectedLayers, &QAction::triggered, mainWindow, &MainWindow::onExportSelectedLayersTriggered);
         connect(closeProject, &QAction::triggered, mainWindow, &MainWindow::onCloseProjectTriggered);
         connect(exportWindow, &QAction::triggered, mainWindow, &MainWindow::onExportTriggered);
 
@@ -203,8 +197,6 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
         fileMenu->addSeparator();
         fileMenu->addAction(saveProject);
         fileMenu->addAction(saveProjectAs);
-        fileMenu->addAction(importLayers);
-        fileMenu->addAction(exportSelectedLayers);
         fileMenu->addAction(exportWindow);
         fileMenu->addAction(exportAs->menuAction());
         fileMenu->addSeparator();

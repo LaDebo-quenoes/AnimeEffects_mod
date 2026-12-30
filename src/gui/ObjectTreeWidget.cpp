@@ -3,6 +3,8 @@
 #include <QScrollBar>
 #include <QDragMoveEvent>
 #include <QStyleOptionSlider>
+#include <QStyledItemDelegate>
+#include <QPainterPath>
 #include <QModelIndexList>
 #include <QSignalBlocker>
 #include <QTreeWidgetItemIterator>
@@ -63,6 +65,43 @@ namespace {
 static const int kTopItemSize = 22;
 static const int kItemSize = ctrl::TimeLineRow::kHeight;
 static const int kItemSizeInc = ctrl::TimeLineRow::kIncrease;
+
+class ClippedVisibilityDelegate: public QStyledItemDelegate {
+public:
+    explicit ClippedVisibilityDelegate(QObject* aParent): QStyledItemDelegate(aParent) {}
+
+    void paint(QPainter* aPainter, const QStyleOptionViewItem& aOption, const QModelIndex& aIndex) const override {
+        QStyledItemDelegate::paint(aPainter, aOption, aIndex);
+
+        const auto* item = gui::obj::Item::cast(static_cast<QTreeWidgetItem*>(aIndex.internalPointer()));
+        if (!item || !item->node().renderer() || !item->node().renderer()->isClipped() || !aOption.widget)
+            return;
+
+        const QRect indicator =
+            aOption.widget->style()->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &aOption, aOption.widget);
+        if (!indicator.isValid())
+            return;
+
+        const QColor magenta("#FF00FF");
+        aPainter->save();
+        aPainter->setRenderHint(QPainter::Antialiasing);
+        aPainter->setPen(QPen(magenta, 1));
+        if (aIndex.data(Qt::CheckStateRole).toInt() == Qt::Checked) {
+            aPainter->setBrush(magenta);
+            aPainter->drawRect(indicator.adjusted(1, 1, -1, -1));
+            QPainterPath check;
+            check.moveTo(indicator.left() + 3, indicator.center().y());
+            check.lineTo(indicator.center().x() - 1, indicator.bottom() - 3);
+            check.lineTo(indicator.right() - 2, indicator.top() + 3);
+            aPainter->setPen(QPen(Qt::white, 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            aPainter->drawPath(check);
+        } else {
+            aPainter->setBrush(aOption.palette.brush(QPalette::Base));
+            aPainter->drawRect(indicator.adjusted(1, 1, -1, -1));
+        }
+        aPainter->restore();
+    }
+};
 
 class PSDSequenceOrderDialog: public QDialog {
 public:
@@ -273,6 +312,7 @@ ObjectTreeWidget::ObjectTreeWidget(ViaPoint& aViaPoint, GUIResources& aResources
     mGUIResources(aResources),
     mProject(),
     mTimeLineSlot(),
+    mNodeAttributeSlot(),
     mStoreInsert(false),
     mRemovedPositions(),
     mInsertedPositions(),
@@ -287,6 +327,8 @@ ObjectTreeWidget::ObjectTreeWidget(ViaPoint& aViaPoint, GUIResources& aResources
     mObjectAction(),
     mFolderAction(),
     mImportPSDSequenceAction(),
+    mImportLayersAction(),
+    mExportSelectedLayersAction(),
     mExportCurrentFrameAction(),
     mDeleteAction(),
     mSpacePressed(false),
@@ -317,6 +359,7 @@ ObjectTreeWidget::ObjectTreeWidget(ViaPoint& aViaPoint, GUIResources& aResources
     // this->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     this->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     this->setColumnCount(kColumnCount);
+    this->setItemDelegate(new ClippedVisibilityDelegate(this));
 
     if (this->invisibleRootItem()) {
         this->invisibleRootItem()->setFlags(Qt::NoItemFlags);
@@ -353,6 +396,11 @@ ObjectTreeWidget::ObjectTreeWidget(ViaPoint& aViaPoint, GUIResources& aResources
             mImportPSDSequenceAction, &QAction::triggered, this, &ObjectTreeWidget::onImportPSDSequenceTriggered
         );
 
+        mImportLayersAction = new QAction(tr("Import layers..."), this);
+        connect(mImportLayersAction, &QAction::triggered, this, [this]() { onImportLayersRequested(); });
+        mExportSelectedLayersAction = new QAction(tr("Export Selected Layers..."), this);
+        connect(mExportSelectedLayersAction, &QAction::triggered, this, [this]() { onExportSelectedLayersRequested(); });
+
         mExportCurrentFrameAction = new QAction(tr("Export current frame"), this);
         mExportCurrentFrameAction->connect(
             mExportCurrentFrameAction, &QAction::triggered, this, &ObjectTreeWidget::onExportCurrentFrameTriggered
@@ -367,6 +415,7 @@ void ObjectTreeWidget::setProject(core::Project* aProject) {
     // finalize
     if (mProject) {
         mProject->onTimeLineModified.disconnect(mTimeLineSlot);
+        mProject->onNodeAttributeModified.disconnect(mNodeAttributeSlot);
 
         auto treeCount = this->topLevelItemCount();
         if (treeCount > 0) {
@@ -392,8 +441,9 @@ void ObjectTreeWidget::setProject(core::Project* aProject) {
 
     // setup
     if (mProject) {
-
         mTimeLineSlot = mProject->onTimeLineModified.connect(this, &ObjectTreeWidget::onTimeLineModified);
+        mNodeAttributeSlot =
+            mProject->onNodeAttributeModified.connect(this, &ObjectTreeWidget::onNodeAttributeModified);
 
         auto hook = static_cast<ProjectHook*>(mProject->hook());
         // load trees
@@ -783,6 +833,8 @@ void ObjectTreeWidget::onTimeLineModified(core::TimeLineEvent& aEvent, bool) {
     }
 }
 
+void ObjectTreeWidget::onNodeAttributeModified(core::ObjectNode&, bool) { viewport()->update(); }
+
 void ObjectTreeWidget::onItemChanged(QTreeWidgetItem* aItem, int aColumn) {
 #if 0
     if (aColumn == kItemColumn)
@@ -864,6 +916,8 @@ void ObjectTreeWidget::onContextMenuRequested(const QPoint& aPos) {
             if (objItem && objItem->node().parent()) {
                 menu.addSeparator();
                 menu.addAction(mImportPSDSequenceAction);
+                menu.addAction(mImportLayersAction);
+                menu.addAction(mExportSelectedLayersAction);
                 menu.addAction(mExportCurrentFrameAction);
                 menu.addSeparator();
                 menu.addAction(mPasteAction);

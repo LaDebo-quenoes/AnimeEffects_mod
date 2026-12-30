@@ -286,6 +286,8 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         ToolWidget& tool = *mTool;
         tool.onOnionSkinToggled.connect(this, &MainWindow::onOnionSkinToggled);
         ObjectTreeWidget& objTree = mTarget->objectTreeWidget();
+        objTree.onImportLayersRequested.connect(this, &MainWindow::onImportLayersTriggered);
+        objTree.onExportSelectedLayersRequested.connect(this, &MainWindow::onExportSelectedLayersTriggered);
         TimeLineWidget& timeLine = mTarget->timeLineWidget();
         MainMenuBar& menu = *mMainMenuBar;
         ViaPoint& via = mViaPoint;

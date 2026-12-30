@@ -70,7 +70,7 @@ namespace time {
                 }
 
                 // draw type labels
-                mPainter.setPen(QPen(kBrushText, 1));
+                mPainter.setPen(QPen(QColor("#78C8FF"), 1));
                 int i = 0;
                 for (int typei = 0; typei < TimeKeyType_TERM; ++typei) {
                     auto type = TimeLine::getTimeKeyTypeInOrderOfOperations(typei);
