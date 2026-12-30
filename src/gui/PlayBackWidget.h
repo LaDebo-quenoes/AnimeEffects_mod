@@ -35,11 +35,8 @@ public:
     void PlayPause();
     int constantWidth() const;
     void pushPauseButton();
-    void setOnionSkinEnabled(bool aEnabled);
     void setZoomValue(int aValue);
 
-    util::Signaler<void(bool)> onOnionSkinToggled;
-    util::Signaler<void()> onOnionSkinSetupRequested;
     util::Signaler<void(int)> onZoomValueChanged;
     util::Signaler<void()> onExtremeToggleRequested;
     util::Signaler<void()> onClearExtremesRequested;
@@ -50,8 +47,6 @@ private:
     GUIResources& mGUIResources;
     std::vector<QPushButton*> mButtons;
     QSpinBox* mZoomSpinBox;
-    QPushButton* mOnionSkinButton;
-    QPushButton* mOnionSkinSetupButton;
     QPushButton* mExtremeButton;
     QPushButton* mClearExtremesButton;
     PushDelegate mPushDelegate;

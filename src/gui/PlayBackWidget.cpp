@@ -140,15 +140,13 @@ PlayBackWidget::PlayBackWidget(GUIResources& aResources, QWidget* aParent):
     mGUIResources(aResources),
     mButtons(),
     mZoomSpinBox(),
-    mOnionSkinButton(),
-    mOnionSkinSetupButton(),
     mExtremeButton(),
     mClearExtremesButton() {
     if (mGUIResources.getTheme().contains("high_dpi")) {
         kButtonSize = 36;
     }
     const int buttonBarWidth = 2 * kButtonSize + kButtonSpacing + kButtonMargin * 2;
-    const int buttonBarHeight = 6 * kButtonSize + 5 * kButtonSpacing + kButtonMargin * 2;
+    const int buttonBarHeight = 5 * kButtonSize + 4 * kButtonSpacing + kButtonMargin * 2;
     this->setGeometry(0, 0, buttonBarWidth, buttonBarHeight);
     this->setMinimumWidth(buttonBarWidth);
     this->setMinimumHeight(buttonBarHeight);
@@ -172,23 +170,8 @@ PlayBackWidget::PlayBackWidget(GUIResources& aResources, QWidget* aParent):
     mButtons.push_back(createButton("step", false, 2, 1, tr("One frame forward")));
     mButtons.push_back(createButton("fast", false, 1, 1, tr("Advance to final frame")));
     mButtons.push_back(createButton("loop", true, 3, 1, tr("Loop")));
-    mOnionSkinButton = createButton("animation", true, 4, 0, tr("Toggle onionskin"));
     mExtremeButton = createColorButton("ExtremeMarker", tr("Extremes"), QColor(255, 0, 255), 0);
     mClearExtremesButton = createColorButton("ClearExtremes", tr("Clear All Extremes"), QColor(255, 0, 0), 1);
-    mOnionSkinSetupButton = new QPushButton(this);
-    mOnionSkinSetupButton->setObjectName("OnionSetup");
-    mOnionSkinSetupButton->setIcon(mGUIResources.icon("OnionSetup"));
-    mOnionSkinSetupButton->setIconSize(QSize(kButtonSize, kButtonSize));
-    mOnionSkinSetupButton->setToolTip(tr("Onionskin setup"));
-    mOnionSkinSetupButton->setFocusPolicy(Qt::NoFocus);
-    mOnionSkinSetupButton->setGeometry(
-        kButtonMargin + (kButtonSize + kButtonSpacing), kButtonMargin + 4 * (kButtonSize + kButtonSpacing),
-        kButtonSize, kButtonSize
-    );
-    connect(mOnionSkinButton, &QPushButton::toggled, this, [this](bool aEnabled) {
-        onOnionSkinToggled(aEnabled);
-    });
-    connect(mOnionSkinSetupButton, &QPushButton::clicked, this, [this]() { onOnionSkinSetupRequested(); });
     connect(mExtremeButton, &QPushButton::clicked, this, [this]() { onExtremeToggleRequested(); });
     connect(mClearExtremesButton, &QPushButton::clicked, this, [this]() { onClearExtremesRequested(); });
 
@@ -258,11 +241,6 @@ void PlayBackWidget::pushPauseButton() {
     }
 }
 
-void PlayBackWidget::setOnionSkinEnabled(bool aEnabled) {
-    const QSignalBlocker blocker(mOnionSkinButton);
-    mOnionSkinButton->setChecked(aEnabled);
-}
-
 void PlayBackWidget::setZoomValue(int aValue) {
     const QSignalBlocker blocker(mZoomSpinBox);
     mZoomSpinBox->setValue(aValue);
@@ -299,7 +277,7 @@ QPushButton* PlayBackWidget::createColorButton(
             .arg(aColor.name())
     );
     const int x = kButtonMargin + aColumn * (kButtonSize + kButtonSpacing);
-    const int y = kButtonMargin + 5 * (kButtonSize + kButtonSpacing);
+    const int y = kButtonMargin + 4 * (kButtonSize + kButtonSpacing);
     button->setGeometry(x, y, kButtonSize, kButtonSize);
     return button;
 }
@@ -315,8 +293,6 @@ void PlayBackWidget::onThemeUpdated(theme::Theme& aTheme) {
             button->setIcon(mGUIResources.icon(button->objectName()));
         }
     }
-    mOnionSkinButton->setIcon(mGUIResources.icon("animation"));
-    mOnionSkinSetupButton->setIcon(mGUIResources.icon("OnionSetup"));
 }
 
 } // namespace gui

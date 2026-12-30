@@ -74,6 +74,8 @@ public:
     void onUndoTriggered();
     void onUndoRedoOnScreenKeysToggled(bool aChecked);
     void onLayersManagerWindowToggled(bool aChecked);
+    void onOnionSkinSetupWindowToggled(bool aVisible);
+    void onOnionSkinSetupWindowVisibilityChanged(bool aVisible);
     void onResetDocksPosition();
     void onOnionSkinToggled(bool aChecked);
     void onOnionSkinSettingsChanged(const OnionSkinSettings& aSettings);
@@ -92,8 +94,6 @@ private:
     void onThemeUpdated(theme::Theme&);
     void onScrollBarSizeChanged();
     void updateStandardStyleSheet(theme::Theme&);
-    void onOnionSkinSetupRequested();
-
     bool onStartup = true;
     bool themeChangeWarned = false;
     bool exporting = false;

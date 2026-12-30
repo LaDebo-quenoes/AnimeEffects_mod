@@ -627,18 +627,6 @@ void TimeLineEditorWidget::onContextMenuRequested(const QPoint& aPos) {
         connect(setFlagA, &QAction::triggered, this, [this, frame]() { setOnionSkinFlag(true, frame); });
         connect(setFlagB, &QAction::triggered, this, [this, frame]() { setOnionSkinFlag(false, frame); });
 
-        menu.addSeparator();
-        QAction* onionskin = menu.addAction(tr("Onionskin"));
-        onionskin->setCheckable(true);
-        onionskin->setChecked(mOnionSkinSettings.enabled);
-        connect(onionskin, &QAction::toggled, this, [this](bool aEnabled) {
-            mOnionSkinSettings.enabled = aEnabled;
-            update();
-            onOnionSkinSettingsChanged(mOnionSkinSettings);
-        });
-        QAction* setOnionskin = menu.addAction(tr("Set Onionskin"));
-        connect(setOnionskin, &QAction::triggered, this, [this]() { onOnionSkinSetupRequested(); });
-
         menu.exec(this->mapToGlobal(aPos));
         return;
     }

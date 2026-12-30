@@ -26,7 +26,7 @@ public:
     void setProject(core::Project* aProject);
     void setShowResourceWindow(bool aShow) const;
     void setShowLayersManagerWindow(bool aShow) const;
-    void setOnionSkinChecked(bool aChecked);
+    void setShowOnionSkinSetupWindow(bool aShow) const;
     QStringList recentfiles;
 
 public:
@@ -48,7 +48,7 @@ private:
     QVector<QAction*> mProjectActions;
     QAction* mShowResourceWindow;
     QAction* mShowLayersManagerWindow;
-    QAction* mOnionSkinAction;
+    QAction* mShowOnionSkinSetupWindow;
     QList<ctrl::VideoFormat> mVideoFormats;
     GUIResources& mGUIResources;
 };

@@ -66,7 +66,6 @@ public:
     bool updateCursor(const core::AbstractCursor& aCursor);
     util::Signaler<void(const OnionSkinSettings&)> onOnionSkinSettingsChanged;
     util::Signaler<void(const TimeLineBoundarySettings&)> onTimeLineBoundarySettingsChanged;
-    util::Signaler<void()> onOnionSkinSetupRequested;
     void updateWheel(QWheelEvent* aEvent);
     void updateZoom(int aDelta, bool aInvertScaling = false);
     void updateProjectAttribute();

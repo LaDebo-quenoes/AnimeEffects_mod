@@ -54,7 +54,6 @@ public:
     util::Signaler<void()> onTimeFormatChanged;
     util::Signaler<void(bool)> onPlayBackStateChanged;
     util::Signaler<void(const OnionSkinSettings&)> onOnionSkinSettingsChanged;
-    util::Signaler<void()> onOnionSkinSetupRequested;
     util::Signaler<void(int)> onZoomChanged;
 
 

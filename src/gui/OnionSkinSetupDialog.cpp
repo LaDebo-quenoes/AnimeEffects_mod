@@ -109,6 +109,7 @@ OnionSkinSetupDialog::OnionSkinSetupDialog(
     );
     layout->addWidget(new QLabel(tr("Order"), content), 5, 0);
     layout->addWidget(mOrderBox, 5, 1, 1, 3);
+    layout->setRowStretch(6, 1);
 
     setWidget(content);
     resize(sizeHint());

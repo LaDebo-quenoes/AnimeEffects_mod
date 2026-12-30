@@ -256,6 +256,10 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         ));
         mOnionSkinSetupDialog->setObjectName(QStringLiteral("OnionSkinSetupDock"));
         addDockWidget(Qt::RightDockWidgetArea, mOnionSkinSetupDialog.data());
+        connect(
+            mOnionSkinSetupDialog.data(), &QDockWidget::visibilityChanged, this,
+            &MainWindow::onOnionSkinSetupWindowVisibilityChanged
+        );
     }
     mDefaultDockState = saveState();
 
@@ -269,8 +273,6 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         MainDisplayWidget& disp = *mMainDisplay;
         PropertyWidget& prop = *mProperty;
 
-        mTarget->playBackWidget().onOnionSkinToggled.connect(this, &MainWindow::onOnionSkinToggled);
-        mTarget->playBackWidget().onOnionSkinSetupRequested.connect(this, &MainWindow::onOnionSkinSetupRequested);
         auto* previousExtremeShortcut = new QShortcut(QKeySequence("Alt+F11"), this);
         previousExtremeShortcut->setContext(Qt::ApplicationShortcut);
         connect(previousExtremeShortcut, &QShortcut::activated, this, [this]() {
@@ -321,7 +323,6 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         timeLine.onFrameUpdated.connect(mLayersManagerWidget, &LayersManagerWidget::updateFrame);
         timeLine.onPlayBackStateChanged.connect(&prop, &PropertyWidget::onPlayBackStateChanged);
         timeLine.onOnionSkinSettingsChanged.connect(this, &MainWindow::onOnionSkinSettingsChanged);
-        timeLine.onOnionSkinSetupRequested.connect(this, &MainWindow::onOnionSkinSetupRequested);
 
         menu.onProjectAttributeUpdated.connect(&disp, &MainDisplayWidget::onProjectAttributeUpdated);
         menu.onProjectAttributeUpdated.connect(&timeLine, &TimeLineWidget::onProjectAttributeUpdated);
@@ -753,17 +754,24 @@ void MainWindow::onUndoRedoOnScreenKeysToggled(bool aChecked) {
 
 void MainWindow::onLayersManagerWindowToggled(bool aChecked) { mDockLayersManagerWidget->setVisible(aChecked); }
 
+void MainWindow::onOnionSkinSetupWindowToggled(bool aVisible) {
+    mOnionSkinSetupDialog->setVisible(aVisible);
+}
+
+void MainWindow::onOnionSkinSetupWindowVisibilityChanged(bool aVisible) {
+    mMainMenuBar->setShowOnionSkinSetupWindow(aVisible);
+}
+
 void MainWindow::onResetDocksPosition() {
     restoreState(mDefaultDockState);
     mDockPropertyWidget->raise();
     mMainMenuBar->setShowLayersManagerWindow(!mDockLayersManagerWidget->isHidden());
+    mMainMenuBar->setShowOnionSkinSetupWindow(!mOnionSkinSetupDialog->isHidden());
 }
 
 void MainWindow::onOnionSkinToggled(bool aChecked) {
     mMainViewSetting.onionSkin.enabled = aChecked;
     mTool->setOnionSkinEnabled(aChecked);
-    mTarget->playBackWidget().setOnionSkinEnabled(aChecked);
-    mMainMenuBar->setOnionSkinChecked(aChecked);
     mTarget->timeLineWidget().setOnionSkinSettings(mMainViewSetting.onionSkin);
     mMainDisplay->onViewSettingChanged(mMainViewSetting);
 }
@@ -772,16 +780,8 @@ void MainWindow::onOnionSkinSettingsChanged(const OnionSkinSettings& aSettings) 
     mMainViewSetting.onionSkin = aSettings;
     mTool->setOnionSkinEnabled(aSettings.enabled);
     mOnionSkinSetupDialog->setMode(aSettings.mode);
-    mTarget->playBackWidget().setOnionSkinEnabled(aSettings.enabled);
-    mMainMenuBar->setOnionSkinChecked(aSettings.enabled);
     mTarget->timeLineWidget().setOnionSkinSettings(aSettings);
     mMainDisplay->onViewSettingChanged(mMainViewSetting);
-}
-
-void MainWindow::onOnionSkinSetupRequested() {
-    mOnionSkinSetupDialog->show();
-    mOnionSkinSetupDialog->raise();
-    mOnionSkinSetupDialog->activateWindow();
 }
 
 void MainWindow::onDisplacementTriggered(int frameDisplacement) {

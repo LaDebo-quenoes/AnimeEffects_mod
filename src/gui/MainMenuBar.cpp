@@ -55,7 +55,7 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
     mProjectActions(),
     mShowResourceWindow(),
     mShowLayersManagerWindow(),
-    mOnionSkinAction(),
+    mShowOnionSkinSetupWindow(),
     mVideoFormats(),
     mGUIResources(aGUIResources) {
     // load the list of video formats from a setting file.
@@ -295,20 +295,22 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
         mShowLayersManagerWindow = layersManager;
         connect(layersManager, &QAction::triggered, mainWindow, &MainWindow::onLayersManagerWindowToggled);
 
+        auto onionSkinSetup = new QAction(tr("Onionskin Setup"), this);
+        onionSkinSetup->setCheckable(true);
+        onionSkinSetup->setChecked(true);
+        mShowOnionSkinSetupWindow = onionSkinSetup;
+        connect(onionSkinSetup, &QAction::toggled, mainWindow, &MainWindow::onOnionSkinSetupWindowToggled);
+
         windowMenu->addAction(resource);
         windowMenu->addAction(undoRedo);
         windowMenu->addAction(layersManager);
+        windowMenu->addAction(onionSkinSetup);
         windowMenu->addSeparator();
         auto resetDocks = new QAction(tr("Reset Docks Position"), this);
         connect(resetDocks, &QAction::triggered, mainWindow, &MainWindow::onResetDocksPosition);
         windowMenu->addAction(resetDocks);
         windowMenu->addSeparator();
 
-        auto onionSkin = new QAction(tr("Onionskin"), this);
-        onionSkin->setCheckable(true);
-        mOnionSkinAction = onionSkin;
-        connect(onionSkin, &QAction::toggled, mainWindow, &MainWindow::onOnionSkinToggled);
-        windowMenu->addAction(onionSkin);
     }
 
     auto optionMenu = new QMenu(tr("Option"), this);
@@ -457,9 +459,9 @@ void MainMenuBar::setShowLayersManagerWindow(bool aShow) const {
     mShowLayersManagerWindow->setChecked(aShow);
 }
 
-void MainMenuBar::setOnionSkinChecked(bool aChecked) {
-    const QSignalBlocker blocker(mOnionSkinAction);
-    mOnionSkinAction->setChecked(aChecked);
+void MainMenuBar::setShowOnionSkinSetupWindow(bool aShow) const {
+    const QSignalBlocker blocker(mShowOnionSkinSetupWindow);
+    mShowOnionSkinSetupWindow->setChecked(aShow);
 }
 
 void MainMenuBar::loadVideoFormats() {

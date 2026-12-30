@@ -43,7 +43,6 @@ TimeLineWidget::TimeLineWidget(
     mInner->onTimeLineBoundarySettingsChanged.connect([this](const TimeLineBoundarySettings& aSettings) {
         mBoundarySettings = aSettings;
     });
-    mInner->onOnionSkinSetupRequested.connect([this]() { onOnionSkinSetupRequested(); });
     mInner->setTimeLineBoundarySettings(mBoundarySettings);
 
     this->setWidget(mInner);
