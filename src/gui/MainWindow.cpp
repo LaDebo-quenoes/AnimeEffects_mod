@@ -226,7 +226,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
 
         mDockToolWidget = dockWidget;
 
-        mTool = new ToolWidget(mViaPoint, mGUIResources, *mKeyCommandMap, QSize(192, 136), dockWidget);
+        mTool = new ToolWidget(mViaPoint, mGUIResources, *mKeyCommandMap, QSize(400, 300), dockWidget);
         dockWidget->setWidget(mTool);
         new DockInteractionLock(*dockWidget);
     }
@@ -282,6 +282,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
             mTarget->timeLineWidget().navigateToNextExtreme();
         });
         ToolWidget& tool = *mTool;
+        tool.onOnionSkinToggled.connect(this, &MainWindow::onOnionSkinToggled);
         ObjectTreeWidget& objTree = mTarget->objectTreeWidget();
         TimeLineWidget& timeLine = mTarget->timeLineWidget();
         MainMenuBar& menu = *mMainMenuBar;
@@ -760,6 +761,7 @@ void MainWindow::onResetDocksPosition() {
 
 void MainWindow::onOnionSkinToggled(bool aChecked) {
     mMainViewSetting.onionSkin.enabled = aChecked;
+    mTool->setOnionSkinEnabled(aChecked);
     mTarget->playBackWidget().setOnionSkinEnabled(aChecked);
     mMainMenuBar->setOnionSkinChecked(aChecked);
     mTarget->timeLineWidget().setOnionSkinSettings(mMainViewSetting.onionSkin);
@@ -768,6 +770,7 @@ void MainWindow::onOnionSkinToggled(bool aChecked) {
 
 void MainWindow::onOnionSkinSettingsChanged(const OnionSkinSettings& aSettings) {
     mMainViewSetting.onionSkin = aSettings;
+    mTool->setOnionSkinEnabled(aSettings.enabled);
     mOnionSkinSetupDialog->setMode(aSettings.mode);
     mTarget->playBackWidget().setOnionSkinEnabled(aSettings.enabled);
     mMainMenuBar->setOnionSkinChecked(aSettings.enabled);

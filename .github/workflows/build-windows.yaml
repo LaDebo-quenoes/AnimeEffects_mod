@@ -8,6 +8,7 @@ on:
       - mod-152d
       - import_export_test
       - mod152f
+      - Prototipo_Toolbox
   workflow_dispatch:
 
 jobs:

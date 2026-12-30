@@ -3,6 +3,7 @@
 
 #include <QWidget>
 #include <QResizeEvent>
+#include <QFrame>
 #include "util/Signaler.h"
 #include "ctrl/Driver.h"
 #include "ctrl/FFDParam.h"
@@ -32,6 +33,7 @@ public:
     );
 
     void setDriver(ctrl::Driver* aDriver);
+    void setOnionSkinEnabled(bool aEnabled);
     void prepareForContextChange(const QString& aReason);
     void adjustFFDBrushRadiusBySteps(int aSteps);
 
@@ -39,6 +41,7 @@ public:
     util::Signaler<void(ctrl::ToolType)> onToolChanged;
     util::Signaler<void(ctrl::ToolType)> onFinalizeTool;
     util::Signaler<void(const MainViewSetting&)> onViewSettingChanged;
+    util::Signaler<void(bool)> onOnionSkinToggled;
 
 private:
     virtual QSize sizeHint() const { return mSizeHint; }
@@ -80,6 +83,7 @@ private:
     const QSize mSizeHint;
     tool::ViewPanel* mViewPanel;
     tool::ModePanel* mModePanel;
+    QFrame* mSeparator;
     ctrl::Driver* mDriver;
     util::SlotId mFFDTransformSlot;
     ctrl::ToolType mToolType;

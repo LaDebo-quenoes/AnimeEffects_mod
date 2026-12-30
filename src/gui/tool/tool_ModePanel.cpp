@@ -6,13 +6,12 @@ namespace gui {
 namespace tool {
 
     ModePanel::ModePanel(QWidget* aParent, GUIResources& aResources, const PushDelegate& aOnPushed):
-        QGroupBox(aParent),
+        QWidget(aParent),
         mGUIResources(aResources),
         mGroup(new QButtonGroup(this)),
         mButtons(),
         mLayout(this, 0, 2, 2),
         mOnPushed(aOnPushed) {
-        this->setTitle(tr("ToolBox"));
         mGroup->setExclusive(true);
         this->setLayout(&mLayout);
 

@@ -1,7 +1,13 @@
 #include "gui/ToolWidget.h"
 #include "gui/KeyCommandMap.h"
+#include <QSignalBlocker>
 
 namespace gui {
+namespace {
+const int kButtonColumnWidth = 36;
+const int kSectionSpacing = 8;
+const int kPropertiesLeftPadding = 12;
+}
 
 ToolWidget::ToolWidget(
     ViaPoint& aViaPoint,
@@ -17,6 +23,7 @@ ToolWidget::ToolWidget(
     mSizeHint(aSizeHint),
     mViewPanel(),
     mModePanel(),
+    mSeparator(new QFrame(this)),
     mDriver(),
     mFFDTransformSlot(),
     mToolType(ctrl::ToolType_TERM),
@@ -109,6 +116,11 @@ void ToolWidget::setDriver(ctrl::Driver* aDriver) {
     }
 }
 
+void ToolWidget::setOnionSkinEnabled(bool aEnabled) {
+    const QSignalBlocker blocker(mViewPanel->button(2));
+    mViewPanel->button(2)->setChecked(aEnabled);
+}
+
 void ToolWidget::prepareForContextChange(const QString& aReason) {
     if (mDriver) {
         mDriver->prepareForContextChange(aReason);
@@ -124,7 +136,7 @@ void ToolWidget::adjustFFDBrushRadiusBySteps(int aSteps) { mFFDPanel->adjustBrus
 void ToolWidget::createViewPanel() {
     if (mViewPanel)
         delete mViewPanel;
-    mViewPanel = new tool::ViewPanel(this, mResources, tr("View Settings"));
+    mViewPanel = new tool::ViewPanel(this, mResources);
 
     mViewPanel->addButton("showmesh", true, tr("Show mesh"), [=](bool aChecked) {
         this->viewSetting().showLayerMesh = aChecked;
@@ -134,43 +146,9 @@ void ToolWidget::createViewPanel() {
         this->viewSetting().cutImagesByTheFrame = aChecked;
         this->onViewSettingChanged(this->viewSetting());
     });
-
-    QString _rotateViewAntiClockwiseKeyBindingText =
-        this->mKeyCommandMap.get("RotateCanvas15AntiClockwise")->binding.text();
-    mViewPanel->addButton(
-        "rotateac",
-        false,
-        tr("Rotate the canvas counterclockwise (%1)").arg(_rotateViewAntiClockwiseKeyBindingText),
-        [=](bool) {
-            this->viewSetting().rotateViewACW = true;
-            this->onViewSettingChanged(this->viewSetting());
-            this->viewSetting().rotateViewACW = false;
-        }
-    );
-
-    QString _rotateResetKeyBindingText = this->mKeyCommandMap.get("ResetCanvasAngle")->binding.text();
-    mViewPanel->addButton(
-        "resetrot",
-        false,
-        tr("Reset rotation of the canvas (%1)").arg(_rotateResetKeyBindingText),
-        [=](bool) {
-            this->viewSetting().resetRotateView = true;
-            this->onViewSettingChanged(this->viewSetting());
-            this->viewSetting().resetRotateView = false;
-        }
-    );
-
-    QString _rotateViewClockwiseKeyBindingText = this->mKeyCommandMap.get("RotateCanvas15Clockwise")->binding.text();
-    mViewPanel->addButton(
-        "rotatecw",
-        false,
-        tr("Rotate the canvas clockwise (%1)").arg(_rotateViewClockwiseKeyBindingText),
-        [=](bool) {
-            this->viewSetting().rotateViewCW = true;
-            this->onViewSettingChanged(this->viewSetting());
-            this->viewSetting().rotateViewCW = false;
-        }
-    );
+    mViewPanel->addButton("animation", true, tr("Toggle onionskin"), [=](bool aChecked) {
+        this->onOnionSkinToggled(aChecked);
+    });
 }
 
 void ToolWidget::createModePanel() {
@@ -330,18 +308,23 @@ void ToolWidget::resizeEvent(QResizeEvent* aEvent) {
 }
 
 void ToolWidget::updateGeometry() {
-    const int width = this->size().width();
-    int height = 0;
+    const int separatorX = kButtonColumnWidth + 4;
+    const int propertiesX = separatorX + kPropertiesLeftPadding;
+    const int propertiesWidth = qMax(0, this->width() - propertiesX - 3);
 
-    height = mViewPanel->updateGeometry(QPoint(3, height), width);
+    const int viewBottom = mViewPanel->updateGeometry(QPoint(0, 0), kButtonColumnWidth);
+    mModePanel->updateGeometry(QPoint(0, viewBottom + kSectionSpacing), kButtonColumnWidth);
 
-    height = mModePanel->updateGeometry(QPoint(3, height), width);
+    mSeparator->setFrameShape(QFrame::VLine);
+    mSeparator->setFrameShadow(QFrame::Sunken);
+    mSeparator->setGeometry(separatorX, 0, 1, this->height());
 
-    mSRTPanel->updateGeometry(QPoint(3, height), width);
-    mBonePanel->updateGeometry(QPoint(3, height), width);
-    mPosePanel->updateGeometry(QPoint(3, height), width);
-    mFFDPanel->updateGeometry(QPoint(3, height), width);
-    mMeshPanel->updateGeometry(QPoint(3, height), width);
+    const QPoint propertiesPos(propertiesX, 0);
+    mSRTPanel->updateGeometry(propertiesPos, propertiesWidth);
+    mBonePanel->updateGeometry(propertiesPos, propertiesWidth);
+    mPosePanel->updateGeometry(propertiesPos, propertiesWidth);
+    mFFDPanel->updateGeometry(propertiesPos, propertiesWidth);
+    mMeshPanel->updateGeometry(propertiesPos, propertiesWidth);
 }
 
 } // namespace gui

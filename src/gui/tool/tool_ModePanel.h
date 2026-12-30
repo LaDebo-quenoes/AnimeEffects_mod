@@ -3,9 +3,9 @@
 
 #include <vector>
 #include <functional>
-#include <QGroupBox>
 #include <QPushButton>
 #include <QButtonGroup>
+#include <QWidget>
 #include "ctrl/ToolType.h"
 #include "gui/GUIResources.h"
 #include "gui/tool/tool_FlowLayout.h"
@@ -13,7 +13,7 @@
 namespace gui {
 namespace tool {
 
-    class ModePanel: public QGroupBox {
+    class ModePanel: public QWidget {
         Q_OBJECT
     public:
         typedef std::function<void(ctrl::ToolType, bool)> PushDelegate;

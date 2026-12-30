@@ -3,19 +3,19 @@
 
 #include <vector>
 #include <functional>
-#include <QGroupBox>
 #include <QPushButton>
+#include <QWidget>
 #include "gui/GUIResources.h"
 #include "gui/tool/tool_FlowLayout.h"
 
 namespace gui {
 namespace tool {
 
-    class ViewPanel: public QGroupBox {
+    class ViewPanel: public QWidget {
     public:
         typedef std::function<void(bool)> PushDelegate;
 
-        ViewPanel(QWidget* aParent, GUIResources& aResources, const QString& aTitle);
+        ViewPanel(QWidget* aParent, GUIResources& aResources);
 
         void
         addButton(const QString& aIconName, bool aCheckable, const QString& aToolTip, const PushDelegate& aDelegate);
