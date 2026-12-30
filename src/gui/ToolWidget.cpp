@@ -23,7 +23,7 @@ ToolWidget::ToolWidget(
     mSizeHint(aSizeHint),
     mViewPanel(),
     mModePanel(),
-    mSeparator(new QFrame(this)),
+    mComposition(Composition::Vertical),
     mDriver(),
     mFFDTransformSlot(),
     mToolType(ctrl::ToolType_TERM),
@@ -35,6 +35,10 @@ ToolWidget::ToolWidget(
     createViewPanel();
 
     createModePanel();
+    mViewPanel->setTitle(QString());
+    mViewPanel->setFlat(true);
+    mModePanel->setTitle(QString());
+    mModePanel->setFlat(true);
     setPanelActivity(false);
 
     mSRTPanel = new tool::SRTPanel(this, mResources);
@@ -114,6 +118,19 @@ void ToolWidget::setDriver(ctrl::Driver* aDriver) {
     } else {
         setPanelActivity(false);
     }
+}
+
+void ToolWidget::setComposition(Composition aComposition) {
+    if (mComposition == aComposition)
+        return;
+
+    mComposition = aComposition;
+    const bool isVertical = mComposition == Composition::Vertical;
+    mViewPanel->setTitle(isVertical ? QString() : tr("View Settings"));
+    mViewPanel->setFlat(isVertical);
+    mModePanel->setTitle(isVertical ? QString() : tr("Toolbox"));
+    mModePanel->setFlat(isVertical);
+    updateGeometry();
 }
 
 void ToolWidget::setOnionSkinEnabled(bool aEnabled) {
@@ -308,18 +325,25 @@ void ToolWidget::resizeEvent(QResizeEvent* aEvent) {
 }
 
 void ToolWidget::updateGeometry() {
-    const int separatorX = kButtonColumnWidth + 4;
-    const int propertiesX = separatorX + kPropertiesLeftPadding;
-    const int propertiesWidth = qMax(0, this->width() - propertiesX - 3);
+    const int width = this->width();
+    int propertiesX = 0;
+    int propertiesY = 0;
+    int propertiesWidth = 0;
 
-    const int viewBottom = mViewPanel->updateGeometry(QPoint(0, 0), kButtonColumnWidth);
-    mModePanel->updateGeometry(QPoint(0, viewBottom + kSectionSpacing), kButtonColumnWidth);
+    if (mComposition == Composition::Vertical) {
+        const int viewBottom = mViewPanel->updateGeometry(QPoint(0, 0), kButtonColumnWidth);
+        mModePanel->updateGeometry(QPoint(0, viewBottom + kSectionSpacing), kButtonColumnWidth);
+        propertiesX = kButtonColumnWidth + kPropertiesLeftPadding;
+        propertiesWidth = qMax(0, width - propertiesX - 3);
+    } else {
+        propertiesY = mViewPanel->updateGeometry(QPoint(3, 0), qMax(0, width - 6));
+        propertiesY = mModePanel->updateGeometry(QPoint(3, propertiesY), qMax(0, width - 6));
+        propertiesY += kSectionSpacing;
+        propertiesWidth = qMax(0, width - 6);
+        propertiesX = 3;
+    }
 
-    mSeparator->setFrameShape(QFrame::VLine);
-    mSeparator->setFrameShadow(QFrame::Sunken);
-    mSeparator->setGeometry(separatorX, 0, 1, this->height());
-
-    const QPoint propertiesPos(propertiesX, 0);
+    const QPoint propertiesPos(propertiesX, propertiesY);
     mSRTPanel->updateGeometry(propertiesPos, propertiesWidth);
     mBonePanel->updateGeometry(propertiesPos, propertiesWidth);
     mPosePanel->updateGeometry(propertiesPos, propertiesWidth);

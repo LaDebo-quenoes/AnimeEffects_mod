@@ -241,6 +241,10 @@ void TimeLineWidget::setZoomValue(int aValue) {
         zoomAt(zoomDelta * 120, viewport()->width() / 2);
 }
 
+void TimeLineWidget::setCurrentFrameLabelVisible(bool aVisible) {
+    mInner->setCurrentFrameLabelVisible(aVisible);
+}
+
 void TimeLineWidget::zoomAt(int aDelta, int aCursorX) {
     const int oldWidth = mInner->width();
     const int oldContentX = horizontalScrollBar()->value() + aCursorX;

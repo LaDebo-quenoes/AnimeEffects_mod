@@ -72,7 +72,6 @@ public:
     void onDisplacementTriggered(int frameDisplacement);
     void onMovementTriggered(const QString& frameMovement);
     void onUndoTriggered();
-    void onUndoRedoOnScreenKeysToggled(bool aChecked);
     void onLayersManagerWindowToggled(bool aChecked);
     void onOnionSkinSetupWindowToggled(bool aVisible);
     void onOnionSkinSetupWindowVisibilityChanged(bool aVisible);
@@ -81,6 +80,7 @@ public:
     void onOnionSkinSettingsChanged(const OnionSkinSettings& aSettings);
     void onLoopToggle();
     void onRedoTriggered();
+    void applyGeneralSettings();
 
 private:
     virtual void keyPressEvent(QKeyEvent* aEvent);

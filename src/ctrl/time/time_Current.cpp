@@ -4,7 +4,7 @@ namespace ctrl {
 namespace time {
 
     //-------------------------------------------------------------------------------------------------
-    Current::Current(int aLeftMargin): mLeftMargin(aLeftMargin), mMaxFrame(0), mFrame(0), mPos() { mPos.setY(11); }
+    Current::Current(int aLeftMargin): mLeftMargin(aLeftMargin), mMaxFrame(0), mFrame(0), mPos() { mPos.setY(22); }
 
     void Current::setMaxFrame(int aMaxFrame) { mMaxFrame = aMaxFrame; }
 

@@ -413,6 +413,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         connect(autosaveTimer, SIGNAL(timeout()), this, SLOT(autoSave()));
         autosaveTimer->start();
     }
+    applyGeneralSettings();
 }
 
 MainWindow::~MainWindow() { closeAllProjects(); }
@@ -750,8 +751,19 @@ void MainWindow::onUndoTriggered() {
     }
 }
 
-void MainWindow::onUndoRedoOnScreenKeysToggled(bool aChecked) {
-    mMainDisplay->setUndoRedoKeysVisible(aChecked);
+void MainWindow::applyGeneralSettings() {
+    QSettings settings;
+    mMainDisplay->setOnScreenToolsVisible(
+        settings.value("generalsettings/ui/displayOnScreenTools", true).toBool()
+    );
+    mTarget->timeLineWidget().setCurrentFrameLabelVisible(
+        settings.value("generalsettings/ui/displayFrameOnTimeline", true).toBool()
+    );
+    const QString composition =
+        settings.value("generalsettings/ui/toolDockComposition", QStringLiteral("Vertical")).toString();
+    mTool->setComposition(
+        composition == QStringLiteral("Classic") ? ToolWidget::Composition::Classic : ToolWidget::Composition::Vertical
+    );
 }
 
 void MainWindow::onLayersManagerWindowToggled(bool aChecked) { mDockLayersManagerWidget->setVisible(aChecked); }

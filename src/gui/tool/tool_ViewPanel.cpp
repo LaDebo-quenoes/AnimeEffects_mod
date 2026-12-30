@@ -4,7 +4,8 @@ namespace gui {
 namespace tool {
 
     ViewPanel::ViewPanel(QWidget* aParent, GUIResources& aResources):
-        QWidget(aParent), mGUIResources(aResources), mButtons(), mLayout(this, 0, 2, 2) {
+        QGroupBox(aParent), mGUIResources(aResources), mButtons(), mLayout(this, 0, 2, 2) {
+        this->setTitle(tr("View Settings"));
         this->setLayout(&mLayout);
 
         mGUIResources.onThemeChanged.connect(this, &ViewPanel::onThemeUpdated);

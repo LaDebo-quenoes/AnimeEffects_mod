@@ -388,7 +388,7 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, GUIResources& aResourc
         [this]() { hidePanNavigator(); },
         this
     )),
-    mUndoRedoKeysVisible(false),
+    mOnScreenToolsVisible(true),
     mLayerHoverLabel(new QLabel(this)),
     mLayerHoverActive(),
     mLayerPickerCacheDirty(true),
@@ -627,9 +627,7 @@ void MainDisplayWidget::setProject(core::Project* aProject) {
         hidePanNavigator();
     mZoomSlider->setVisible(aProject != nullptr && mPanNavigator->isVisible());
     mRotationSlider->setVisible(aProject != nullptr && mPanNavigator->isVisible());
-    mPanButton->setVisible(aProject != nullptr);
-    mUndoButton->setVisible(aProject != nullptr && mUndoRedoKeysVisible);
-    mRedoButton->setVisible(aProject != nullptr && mUndoRedoKeysVisible);
+    updateOnScreenToolsVisibility();
     updateZoomSliderGeometry();
 
     updateRender();
@@ -658,11 +656,17 @@ void MainDisplayWidget::resetCamera() {
 
 void MainDisplayWidget::setProjectTabBar(ProjectTabBar* aTabBar) { mProjectTabBar = aTabBar; }
 
-void MainDisplayWidget::setUndoRedoKeysVisible(bool aVisible) {
-    mUndoRedoKeysVisible = aVisible;
-    const bool visible = aVisible && mProject.get() != nullptr;
+void MainDisplayWidget::setOnScreenToolsVisible(bool aVisible) {
+    mOnScreenToolsVisible = aVisible;
+    updateOnScreenToolsVisibility();
+}
+
+void MainDisplayWidget::updateOnScreenToolsVisibility() {
+    const bool visible = mOnScreenToolsVisible && mProject.get() != nullptr;
+    mPanButton->setVisible(visible && !mPanNavigator->isVisible());
     mUndoButton->setVisible(visible);
     mRedoButton->setVisible(visible);
+    mPanButton->raise();
     mUndoButton->raise();
     mRedoButton->raise();
 }
@@ -1544,8 +1548,7 @@ void MainDisplayWidget::hidePanNavigator() {
     mPanNavigator->hide();
     mZoomSlider->hide();
     mRotationSlider->hide();
-    mPanButton->setVisible(mProject.get() != nullptr);
-    mPanButton->raise();
+    updateOnScreenToolsVisibility();
 }
 
 void MainDisplayWidget::setZoomFromSlider(int aScaleIndex) {

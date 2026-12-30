@@ -3,7 +3,6 @@
 
 #include <QWidget>
 #include <QResizeEvent>
-#include <QFrame>
 #include "util/Signaler.h"
 #include "ctrl/Driver.h"
 #include "ctrl/FFDParam.h"
@@ -24,6 +23,8 @@ namespace gui {
 class ToolWidget: public QWidget {
     Q_OBJECT
 public:
+    enum class Composition { Vertical, Classic };
+
     ToolWidget(
         ViaPoint& aViaPoint,
         GUIResources& aResources,
@@ -33,6 +34,7 @@ public:
     );
 
     void setDriver(ctrl::Driver* aDriver);
+    void setComposition(Composition aComposition);
     void setOnionSkinEnabled(bool aEnabled);
     void prepareForContextChange(const QString& aReason);
     void adjustFFDBrushRadiusBySteps(int aSteps);
@@ -83,7 +85,7 @@ private:
     const QSize mSizeHint;
     tool::ViewPanel* mViewPanel;
     tool::ModePanel* mModePanel;
-    QFrame* mSeparator;
+    Composition mComposition;
     ctrl::Driver* mDriver;
     util::SlotId mFFDTransformSlot;
     ctrl::ToolType mToolType;

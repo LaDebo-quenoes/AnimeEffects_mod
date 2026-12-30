@@ -4,14 +4,14 @@
 #include <vector>
 #include <functional>
 #include <QPushButton>
-#include <QWidget>
+#include <QGroupBox>
 #include "gui/GUIResources.h"
 #include "gui/tool/tool_FlowLayout.h"
 
 namespace gui {
 namespace tool {
 
-    class ViewPanel: public QWidget {
+    class ViewPanel: public QGroupBox {
     public:
         typedef std::function<void(bool)> PushDelegate;
 

@@ -226,6 +226,12 @@ GeneralSettingDialog::GeneralSettingDialog(GUIResources& aGUIResources, QWidget*
     mThemeBox(),
     mInitialScrollBarSize(aGUIResources.scrollBarSize()),
     mScrollBarSizeBox(),
+    mInitialDisplayOnScreenTools(true),
+    mDisplayOnScreenToolsBox(),
+    mInitialDisplayFrameOnTimeline(true),
+    mDisplayFrameOnTimelineBox(),
+    mInitialToolDockComposition(QStringLiteral("Vertical")),
+    mToolDockCompositionBox(),
     mGUIResources(aGUIResources) {
     // read current settings
     {
@@ -251,6 +257,13 @@ GeneralSettingDialog::GeneralSettingDialog(GUIResources& aGUIResources, QWidget*
         if (theme.isValid()) {
             mInitialThemeKey = theme.toString();
         }
+
+        mInitialDisplayOnScreenTools =
+            settings.value("generalsettings/ui/displayOnScreenTools", true).toBool();
+        mInitialDisplayFrameOnTimeline =
+            settings.value("generalsettings/ui/displayFrameOnTimeline", true).toBool();
+        mInitialToolDockComposition =
+            settings.value("generalsettings/ui/toolDockComposition", QStringLiteral("Vertical")).toString();
 
         auto isAutoSave = settings.value("generalsettings/projects/autosaveEnabled");
         bAutoSave = isAutoSave.isValid() && isAutoSave.toBool();
@@ -328,6 +341,22 @@ GeneralSettingDialog::GeneralSettingDialog(GUIResources& aGUIResources, QWidget*
         );
         updateScrollBarSizeAvailability();
         form->addRow(tr("Scroll Bars:"), mScrollBarSizeBox);
+
+        mDisplayOnScreenToolsBox = new QCheckBox();
+        mDisplayOnScreenToolsBox->setChecked(mInitialDisplayOnScreenTools);
+        form->addRow(tr("Display onScreen Tools :"), mDisplayOnScreenToolsBox);
+
+        mDisplayFrameOnTimelineBox = new QCheckBox();
+        mDisplayFrameOnTimelineBox->setChecked(mInitialDisplayFrameOnTimeline);
+        form->addRow(tr("Display Frame on Timeline :"), mDisplayFrameOnTimelineBox);
+
+        mToolDockCompositionBox = new QComboBox();
+        mToolDockCompositionBox->addItem(tr("Vertical"), QStringLiteral("Vertical"));
+        mToolDockCompositionBox->addItem(tr("Classic"), QStringLiteral("Classic"));
+        mToolDockCompositionBox->setCurrentIndex(
+            qMax(0, mToolDockCompositionBox->findData(mInitialToolDockComposition))
+        );
+        form->addRow(tr("Tool Dock Composition :"), mToolDockCompositionBox);
     }
 
     auto projectSaving = new QFormLayout();
@@ -672,6 +701,15 @@ void GeneralSettingDialog::saveSettings() {
     }
     if (scrollBarSizeHasChanged()) {
         settings.setValue("generalsettings/ui/scrollbarsize", scrollBarSize());
+    }
+    if (mInitialDisplayOnScreenTools != mDisplayOnScreenToolsBox->isChecked()) {
+        settings.setValue("generalsettings/ui/displayOnScreenTools", mDisplayOnScreenToolsBox->isChecked());
+    }
+    if (mInitialDisplayFrameOnTimeline != mDisplayFrameOnTimelineBox->isChecked()) {
+        settings.setValue("generalsettings/ui/displayFrameOnTimeline", mDisplayFrameOnTimelineBox->isChecked());
+    }
+    if (mInitialToolDockComposition != mToolDockCompositionBox->currentData().toString()) {
+        settings.setValue("generalsettings/ui/toolDockComposition", mToolDockCompositionBox->currentData());
     }
     if (autoSaveHasChanged()) {
         settings.setValue("generalsettings/projects/autosaveEnabled", mAutoSave->isChecked());

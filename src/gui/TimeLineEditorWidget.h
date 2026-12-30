@@ -79,6 +79,7 @@ public:
     int maxFrame() const;
     int zoomValue() const;
     void setZoomValue(int aValue);
+    void setCurrentFrameLabelVisible(bool aVisible);
 
     QColor headerContentColor() const;
     void setHeaderContentColor(const QColor& headerContentColor);
@@ -156,6 +157,7 @@ private:
     theme::TimeLine mTimelineTheme;
     OnionSkinSettings mOnionSkinSettings;
     TimeLineBoundarySettings mTimeLineBoundarySettings;
+    bool mCurrentFrameLabelVisible;
     bool mDraggingFixedFlag;
     bool mDraggingPreviousFlag;
 };

@@ -80,6 +80,7 @@ TimeLineEditorWidget::TimeLineEditorWidget(ViaPoint& aViaPoint, QWidget* aParent
     mTimelineTheme(),
     mOnionSkinSettings(),
     mTimeLineBoundarySettings(),
+    mCurrentFrameLabelVisible(true),
     mDraggingFixedFlag(false),
     mDraggingPreviousFlag(false) {
     mTimeCursor.show();
@@ -243,6 +244,13 @@ void TimeLineEditorWidget::setZoomValue(int aValue) {
     updateSize();
 }
 
+void TimeLineEditorWidget::setCurrentFrameLabelVisible(bool aVisible) {
+    if (mCurrentFrameLabelVisible == aVisible)
+        return;
+    mCurrentFrameLabelVisible = aVisible;
+    update();
+}
+
 void TimeLineEditorWidget::updateTimeCursorPos() {
     if (mCamera) {
         auto pos = mEditor->currentTimeCursorPos();
@@ -365,25 +373,28 @@ void TimeLineEditorWidget::paintEvent(QPaintEvent* aEvent) {
 }
 
 void TimeLineEditorWidget::drawCurrentFrameLabel(QPainter& aPainter) const {
+    if (!mCurrentFrameLabelVisible)
+        return;
+
     const QString text = QString::number(mEditor->currentFrame().get());
-    const QFontMetrics metrics(aPainter.font());
+    QFont labelFont = aPainter.font();
+    labelFont.setPointSize(8);
+    const QFontMetrics metrics(labelFont);
     const QSize textSize = metrics.size(Qt::TextSingleLine, text);
     const int padding = 4;
     const int boxWidth = textSize.width() + padding * 2;
-    const int boxHeight = textSize.height() + 2;
-    const int cursorX =
-        mEditor->currentTimeCursorPos().x() - static_cast<int>(mCamera->leftTopPos().x());
-    int left = cursorX + 8;
-    if (left + boxWidth > width())
-        left = cursorX - boxWidth - 8;
+    const int boxHeight = textSize.height();
+    const int cursorX = mEditor->currentTimeCursorPos().x() - static_cast<int>(mCamera->leftTopPos().x());
+    int left = cursorX - boxWidth / 2;
     left = qBound(0, left, qMax(0, width() - boxWidth));
 
-    const QRect box(left, 1, boxWidth, boxHeight);
+    const QRect box(left, 0, boxWidth, boxHeight);
     aPainter.save();
-    aPainter.setPen(QPen(palette().color(QPalette::ToolTipBase).darker(125), 1));
-    aPainter.setBrush(palette().color(QPalette::ToolTipBase));
+    aPainter.setFont(labelFont);
+    aPainter.setPen(QPen(QColor("#202020"), 1));
+    aPainter.setBrush(QColor("#202020"));
     aPainter.drawRoundedRect(box, 3, 3);
-    aPainter.setPen(palette().color(QPalette::ToolTipText));
+    aPainter.setPen(Qt::white);
     aPainter.drawText(box, Qt::AlignCenter, text);
     aPainter.restore();
 }

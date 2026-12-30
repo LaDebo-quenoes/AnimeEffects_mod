@@ -53,7 +53,7 @@ public:
     void setProject(core::Project* aProject);
     void setDriver(ctrl::Driver* aDriver);
     void setProjectTabBar(ProjectTabBar* aTabBar);
-    void setUndoRedoKeysVisible(bool aVisible);
+    void setOnScreenToolsVisible(bool aVisible);
     void updateRender();
     void resetCamera();
 
@@ -107,6 +107,7 @@ private:
     void updateUndoRedoIcons();
     void updateZoomSliderGeometry();
     void updatePanNavigatorGeometry();
+    void updateOnScreenToolsVisibility();
     void showPanNavigator();
     void hidePanNavigator();
     void onThemeUpdated(theme::Theme& aTheme);
@@ -156,7 +157,7 @@ private:
     QToolButton* mUndoButton;
     QToolButton* mRedoButton;
     QWidget* mPanNavigator;
-    bool mUndoRedoKeysVisible;
+    bool mOnScreenToolsVisible;
     QLabel* mLayerHoverLabel;
     bool mLayerHoverActive;
     bool mLayerPickerCacheDirty;

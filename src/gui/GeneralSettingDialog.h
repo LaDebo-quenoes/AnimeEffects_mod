@@ -75,6 +75,15 @@ private:
     int mInitialScrollBarSize;
     QComboBox* mScrollBarSizeBox;
 
+    bool mInitialDisplayOnScreenTools;
+    QCheckBox* mDisplayOnScreenToolsBox;
+
+    bool mInitialDisplayFrameOnTimeline;
+    QCheckBox* mDisplayFrameOnTimelineBox;
+
+    QString mInitialToolDockComposition;
+    QComboBox* mToolDockCompositionBox;
+
     int mKeyDelay;
     QSpinBox* mKeyDelayBox;
 

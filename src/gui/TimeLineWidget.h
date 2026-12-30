@@ -48,6 +48,7 @@ public:
     void stepFrame(bool aForward);
     int zoomValue() const;
     void setZoomValue(int aValue);
+    void setCurrentFrameLabelVisible(bool aVisible);
 
     util::Signaler<void()> onCursorUpdated;
     util::Signaler<void()> onFrameUpdated;

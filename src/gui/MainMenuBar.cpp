@@ -277,11 +277,6 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
             }
         });
 
-        auto undoRedo = new QAction(tr("Undo/Redo on screen keys"), this);
-        undoRedo->setCheckable(true);
-
-        connect(undoRedo, &QAction::triggered, mainWindow, &MainWindow::onUndoRedoOnScreenKeysToggled);
-
         auto layersManager = new QAction(tr("Layers Manager Window"), this);
         layersManager->setCheckable(true);
         mShowLayersManagerWindow = layersManager;
@@ -294,7 +289,6 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
         connect(onionSkinSetup, &QAction::toggled, mainWindow, &MainWindow::onOnionSkinSetupWindowToggled);
 
         windowMenu->addAction(resource);
-        windowMenu->addAction(undoRedo);
         windowMenu->addAction(layersManager);
         windowMenu->addAction(onionSkinSetup);
         windowMenu->addSeparator();
@@ -321,6 +315,7 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
                     this->mGUIResources.setTheme(generalSettingsDialog->theme());
                 if (generalSettingsDialog->scrollBarSizeHasChanged())
                     this->mGUIResources.setScrollBarSize(generalSettingsDialog->scrollBarSize());
+                mainWindow->applyGeneralSettings();
             }
         });
 
