@@ -125,11 +125,10 @@ void ToolWidget::setComposition(Composition aComposition) {
         return;
 
     mComposition = aComposition;
-    const bool isVertical = mComposition == Composition::Vertical;
     mViewPanel->setTitle(QString());
-    mViewPanel->setFlat(isVertical);
+    mViewPanel->setFlat(true);
     mModePanel->setTitle(QString());
-    mModePanel->setFlat(isVertical);
+    mModePanel->setFlat(true);
     updateGeometry();
 }
 
