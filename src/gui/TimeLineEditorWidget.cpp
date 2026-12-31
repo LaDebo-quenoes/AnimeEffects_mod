@@ -388,7 +388,7 @@ void TimeLineEditorWidget::drawCurrentFrameLabel(QPainter& aPainter) const {
     int left = cursorX - boxWidth / 2;
     left = qBound(0, left, qMax(0, width() - boxWidth));
 
-    const QRect box(left, 0, boxWidth, boxHeight);
+    const QRect box(left, timeRulerTop(), boxWidth, boxHeight);
     aPainter.save();
     aPainter.setFont(labelFont);
     aPainter.setPen(QPen(QColor("#202020"), 1));

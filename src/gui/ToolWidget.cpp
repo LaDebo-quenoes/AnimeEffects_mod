@@ -338,7 +338,6 @@ void ToolWidget::updateGeometry() {
     } else {
         propertiesY = mViewPanel->updateGeometry(QPoint(3, 0), qMax(0, width - 6));
         propertiesY = mModePanel->updateGeometry(QPoint(3, propertiesY), qMax(0, width - 6));
-        propertiesY += kSectionSpacing;
         propertiesWidth = qMax(0, width - 6);
         propertiesX = 3;
     }
