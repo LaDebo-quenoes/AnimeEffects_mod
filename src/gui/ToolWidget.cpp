@@ -126,9 +126,9 @@ void ToolWidget::setComposition(Composition aComposition) {
 
     mComposition = aComposition;
     const bool isVertical = mComposition == Composition::Vertical;
-    mViewPanel->setTitle(isVertical ? QString() : tr("View Settings"));
+    mViewPanel->setTitle(QString());
     mViewPanel->setFlat(isVertical);
-    mModePanel->setTitle(isVertical ? QString() : tr("Toolbox"));
+    mModePanel->setTitle(QString());
     mModePanel->setFlat(isVertical);
     updateGeometry();
 }

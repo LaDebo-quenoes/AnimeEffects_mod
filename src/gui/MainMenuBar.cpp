@@ -305,7 +305,7 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
         auto mouse = new QAction(tr("Mouse Settings..."), this);
         auto keyBind = new QAction(tr("Key Bindings..."), this);
 
-        connect(general, &QAction::triggered, [&](bool) {
+        connect(general, &QAction::triggered, [mainWindow, this](bool) {
             auto generalSettingsDialog = new GeneralSettingDialog(mGUIResources, this);
             QScopedPointer<GeneralSettingDialog> dialog(generalSettingsDialog);
             if (dialog->exec() == QDialog::DialogCode::Accepted) {

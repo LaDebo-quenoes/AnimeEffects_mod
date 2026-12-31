@@ -618,15 +618,16 @@ void MainDisplayWidget::setProject(core::Project* aProject) {
         mRenderInfo->camera.setDevicePixelRatio(this->devicePixelRatioF());
         mRenderInfo->camera.setScreenSize(this->size());
         mRenderInfo->camera.setImageSize(mProject->attribute().imageSize());
-        static_cast<PanNavigatorWidget*>(mPanNavigator)->setImageSize(mRenderInfo->camera.imageSize());
+        if (mPanNavigator)
+            static_cast<PanNavigatorWidget*>(mPanNavigator)->setImageSize(mRenderInfo->camera.imageSize());
         mCanvasMover.setCamera(&(mRenderInfo->camera));
         updateZoomSlider();
         updateRotationSlider();
     }
     if (!aProject)
         hidePanNavigator();
-    mZoomSlider->setVisible(aProject != nullptr && mPanNavigator->isVisible());
-    mRotationSlider->setVisible(aProject != nullptr && mPanNavigator->isVisible());
+    mZoomSlider->setVisible(aProject != nullptr && mPanNavigator && mPanNavigator->isVisible());
+    mRotationSlider->setVisible(aProject != nullptr && mPanNavigator && mPanNavigator->isVisible());
     updateOnScreenToolsVisibility();
     updateZoomSliderGeometry();
 
@@ -662,6 +663,8 @@ void MainDisplayWidget::setOnScreenToolsVisible(bool aVisible) {
 }
 
 void MainDisplayWidget::updateOnScreenToolsVisibility() {
+    if (!mPanNavigator || !mPanButton || !mUndoButton || !mRedoButton)
+        return;
     const bool visible = mOnScreenToolsVisible && mProject.get() != nullptr;
     mPanButton->setVisible(visible && !mPanNavigator->isVisible());
     mUndoButton->setVisible(visible);
@@ -673,7 +676,7 @@ void MainDisplayWidget::updateOnScreenToolsVisibility() {
 
 void MainDisplayWidget::updateRender() {
     this->update();
-    if (mPanNavigator->isVisible())
+    if (mPanNavigator && mPanNavigator->isVisible())
         mPanNavigator->update();
 }
 
