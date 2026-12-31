@@ -74,15 +74,15 @@ bool CrashReporter::initialize(QString* aError) {
         return true;
     }
 
-    const QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    if (appDataPath.isEmpty()) {
+    const QString appDirectory = QCoreApplication::applicationDirPath();
+    if (appDirectory.isEmpty()) {
         if (aError) {
-            *aError = "Unable to determine the application data directory.";
+            *aError = "Unable to determine the application directory.";
         }
         return false;
     }
 
-    const QString logDirectory = appDataPath + "/crash-logs";
+    const QString logDirectory = appDirectory + "/crash-logs";
     if (!QDir().mkpath(logDirectory)) {
         if (aError) {
             *aError = "Unable to create the crash log directory: " + logDirectory;

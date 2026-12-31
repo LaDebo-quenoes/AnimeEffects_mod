@@ -1,6 +1,8 @@
 #include <QCoreApplication>
 #include <QDebug>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QTextStream>
 #include "gui/CrashReporter.h"
 
@@ -13,6 +15,10 @@ int main(int argc, char* argv[]) {
     QString error;
     if (!reporter.initialize(&error)) {
         qCritical().noquote() << error;
+        return 1;
+    }
+    if (QFileInfo(reporter.logFilePath()).absolutePath() !=
+        QDir(QCoreApplication::applicationDirPath()).filePath("crash-logs")) {
         return 1;
     }
 
