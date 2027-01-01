@@ -269,8 +269,10 @@ void TimeLineEditorWidget::updateCamera(const core::CameraInfo& aCamera) {
 void TimeLineEditorWidget::updateLines(QTreeWidgetItem* aTopNode) {
     mEditor->clearRows();
 
-    if (!aTopNode || !aTopNode->isExpanded())
+    if (!aTopNode || !aTopNode->isExpanded()) {
+        updateSize();
         return;
+    }
 
     for (int i = 0; i < aTopNode->childCount(); ++i) {
         updateLinesRecursive(aTopNode->child(i));
@@ -300,7 +302,6 @@ void TimeLineEditorWidget::updateLinesRecursive(QTreeWidgetItem* aItem) {
     for (int i = 0; i < aItem->childCount(); ++i) {
         updateLinesRecursive(aItem->child(i));
     }
-    updateSize();
 }
 
 void TimeLineEditorWidget::updateLineSelection(core::ObjectNode* aRepresent) {
