@@ -4,10 +4,59 @@
 #include <QScrollBar>
 #include <QStyle>
 #include <QStyleOptionSlider>
+#include <QPainter>
+#include <QContextMenuEvent>
+#include <QMouseEvent>
+#include <functional>
+#include <utility>
 #include "gui/TimeLineWidget.h"
 #include "gui/PlayBackWidget.h"
 
 namespace gui {
+namespace {
+
+class TimeLineRulerWidget: public QWidget {
+public:
+    using PaintHandler = std::function<void(QPainter&, const QRect&)>;
+    using MouseHandler = std::function<void(QMouseEvent*)>;
+    using WheelHandler = std::function<void(QWheelEvent*)>;
+    using ContextHandler = std::function<void(QContextMenuEvent*)>;
+
+    TimeLineRulerWidget(
+        QWidget* aParent, PaintHandler aPaint, MouseHandler aPress, MouseHandler aMove, MouseHandler aRelease,
+        MouseHandler aDoubleClick, WheelHandler aWheel, ContextHandler aContext
+    ):
+        QWidget(aParent),
+        mPaint(std::move(aPaint)),
+        mPress(std::move(aPress)),
+        mMove(std::move(aMove)),
+        mRelease(std::move(aRelease)),
+        mDoubleClick(std::move(aDoubleClick)),
+        mWheel(std::move(aWheel)),
+        mContext(std::move(aContext)) {}
+
+    void paintEvent(QPaintEvent* aEvent) override {
+        QPainter painter(this);
+        mPaint(painter, aEvent->rect());
+    }
+    void mousePressEvent(QMouseEvent* aEvent) override { mPress(aEvent); }
+    void mouseMoveEvent(QMouseEvent* aEvent) override { mMove(aEvent); }
+    void mouseReleaseEvent(QMouseEvent* aEvent) override { mRelease(aEvent); }
+    void mouseDoubleClickEvent(QMouseEvent* aEvent) override { mDoubleClick(aEvent); }
+    void wheelEvent(QWheelEvent* aEvent) override { mWheel(aEvent); }
+    void contextMenuEvent(QContextMenuEvent* aEvent) override { mContext(aEvent); }
+
+private:
+    PaintHandler mPaint;
+    MouseHandler mPress;
+    MouseHandler mMove;
+    MouseHandler mRelease;
+    MouseHandler mDoubleClick;
+    WheelHandler mWheel;
+    ContextHandler mContext;
+};
+
+} // namespace
 
 //-------------------------------------------------------------------------------------------------
 TimeLineWidget::TimeLineWidget(
@@ -22,6 +71,7 @@ TimeLineWidget::TimeLineWidget(
     mAbstractCursor(),
     mVerticalScrollValue(0),
     mHorizontalScrollValue(0),
+    mRulerWidget(),
     mSpacePressed(false),
     mPanningHorizontalScrollBar(false),
     mPanStartX(0),
@@ -39,6 +89,8 @@ TimeLineWidget::TimeLineWidget(
     mInner = new TimeLineEditorWidget(aViaPoint, this);
     mInner->onOnionSkinSettingsChanged.connect([this](const OnionSkinSettings& aSettings) {
         onOnionSkinSettingsChanged(aSettings);
+        if (mRulerWidget)
+            mRulerWidget->update();
     });
     mInner->onTimeLineBoundarySettingsChanged.connect([this](const TimeLineBoundarySettings& aSettings) {
         mBoundarySettings = aSettings;
@@ -46,6 +98,70 @@ TimeLineWidget::TimeLineWidget(
     mInner->setTimeLineBoundarySettings(mBoundarySettings);
 
     this->setWidget(mInner);
+    this->setViewportMargins(0, ctrl::TimeLineEditor::kTimeRulerHeight, 0, 0);
+    mRulerWidget = new TimeLineRulerWidget(
+        this, [this](QPainter& aPainter, const QRect& aRect) { mInner->paintRuler(aPainter, aRect); },
+        [this](QMouseEvent* aEvent) {
+            if (aEvent->button() == Qt::LeftButton && (aEvent->modifiers() & Qt::AltModifier)) {
+                const QPoint contentPos(
+                    aEvent->pos().x() + horizontalScrollBar()->value(),
+                    aEvent->pos().y() + mVerticalScrollValue
+                );
+                if (mInner->beginRulerFlagDrag(contentPos)) {
+                    aEvent->accept();
+                    return;
+                }
+            }
+            if (mAbstractCursor.setMousePress(aEvent, mCameraInfo))
+                updateCursor(mAbstractCursor);
+            aEvent->accept();
+        },
+        [this](QMouseEvent* aEvent) {
+            if ((aEvent->buttons() & Qt::LeftButton) && (aEvent->modifiers() & Qt::AltModifier)) {
+                const QPoint contentPos(
+                    aEvent->pos().x() + horizontalScrollBar()->value(),
+                    aEvent->pos().y() + mVerticalScrollValue
+                );
+                if (mInner->updateRulerFlagDrag(contentPos)) {
+                    aEvent->accept();
+                    return;
+                }
+            }
+            if (mAbstractCursor.setMouseMove(aEvent, mCameraInfo))
+                updateCursor(mAbstractCursor);
+            aEvent->accept();
+        },
+        [this](QMouseEvent* aEvent) {
+            if (aEvent->button() == Qt::LeftButton && mInner->endRulerFlagDrag()) {
+                aEvent->accept();
+                return;
+            }
+            if (mAbstractCursor.setMouseRelease(aEvent, mCameraInfo))
+                updateCursor(mAbstractCursor);
+            aEvent->accept();
+        },
+        [this](QMouseEvent* aEvent) {
+            if (mAbstractCursor.setMouseDoubleClick(aEvent, mCameraInfo))
+                updateCursor(mAbstractCursor);
+            aEvent->accept();
+        },
+        [this](QWheelEvent* aEvent) {
+            updateWheel(aEvent, aEvent->position().toPoint().x());
+            aEvent->accept();
+        },
+        [this](QContextMenuEvent* aEvent) {
+            const QPoint contentPos(
+                aEvent->pos().x() + horizontalScrollBar()->value(), aEvent->pos().y() + mVerticalScrollValue
+            );
+            mInner->showRulerContextMenu(contentPos, aEvent->globalPos());
+            aEvent->accept();
+        }
+    );
+    mRulerWidget->setGeometry(
+        viewport()->geometry().left(), 0, viewport()->width(), ctrl::TimeLineEditor::kTimeRulerHeight
+    );
+    mRulerWidget->raise();
+    mInner->raiseTimeCursor();
     this->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     this->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     this->setMouseTracking(true);
@@ -65,6 +181,7 @@ void TimeLineWidget::setProject(core::Project* aProject) {
         mProject = aProject->pointee();
     }
     mInner->setProject(aProject);
+    mRulerWidget->update();
 }
 
 void TimeLineWidget::setPlayBackActivity(bool aIsActive) {
@@ -93,6 +210,7 @@ void TimeLineWidget::setPlayBackLoop(bool aDoesLoop) { mDoesLoop = aDoesLoop; }
 
 void TimeLineWidget::setFrame(core::Frame aFrame) {
     mInner->setFrame(aFrame);
+    mRulerWidget->update();
     onFrameUpdated();
 }
 
@@ -129,6 +247,7 @@ void TimeLineWidget::endQuickFlip() {
 
 void TimeLineWidget::setOnionSkinSettings(const OnionSkinSettings& aSettings) {
     mInner->setOnionSkinSettings(aSettings);
+    mRulerWidget->update();
 }
 
 void TimeLineWidget::toggleExtremeMarker() {
@@ -243,6 +362,7 @@ void TimeLineWidget::setZoomValue(int aValue) {
 
 void TimeLineWidget::setCurrentFrameLabelVisible(bool aVisible) {
     mInner->setCurrentFrameLabelVisible(aVisible);
+    mRulerWidget->update();
 }
 
 void TimeLineWidget::zoomAt(int aDelta, int aCursorX) {
@@ -279,11 +399,13 @@ void TimeLineWidget::setScrollBarValue(const QPoint& aViewportTransform) {
 }
 
 void TimeLineWidget::updateCamera() {
-    mCameraInfo.setScreenWidth(this->rect().width());
-    mCameraInfo.setScreenHeight(this->rect().height());
+    mCameraInfo.setScreenWidth(viewport()->width());
+    mCameraInfo.setScreenHeight(viewport()->height());
     mCameraInfo.setLeftTopPos(QVector2D(viewportTransform()));
     mCameraInfo.setScale(1.0f);
     mInner->updateCamera(mCameraInfo);
+    if (mRulerWidget)
+        mRulerWidget->update();
 }
 
 void TimeLineWidget::updateCursor(const core::AbstractCursor& aCursor) {
@@ -291,6 +413,7 @@ void TimeLineWidget::updateCursor(const core::AbstractCursor& aCursor) {
     if (mInner->updateCursor(aCursor)) {
         onFrameUpdated();
     }
+    mRulerWidget->update();
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -362,6 +485,7 @@ void TimeLineWidget::onThemeUpdated(theme::Theme& aTheme) {
         this->setStyleSheet(QTextStream(&stylesheet).readAll() + mGUIResources.scrollBarStyleSheet());
         mInner->updateTheme(aTheme);
     }
+    mRulerWidget->update();
 }
 
 void TimeLineWidget::onScrollBarSizeChanged() { onThemeUpdated(mGUIResources.mTheme); }
@@ -429,8 +553,7 @@ void TimeLineWidget::mouseMoveEvent(QMouseEvent* aEvent) {
 }
 
 void TimeLineWidget::mousePressEvent(QMouseEvent* aEvent) {
-    if (mSpacePressed && aEvent->button() == Qt::LeftButton &&
-        aEvent->pos().y() >= ctrl::TimeLineEditor::kTimeRulerHeight) {
+    if (mSpacePressed && aEvent->button() == Qt::LeftButton) {
         QScrollBar* scrollBar = horizontalScrollBar();
         QStyleOptionSlider option;
         option.initFrom(scrollBar);
@@ -482,9 +605,13 @@ void TimeLineWidget::mouseDoubleClickEvent(QMouseEvent* aEvent) {
 }
 
 void TimeLineWidget::wheelEvent(QWheelEvent* aEvent) {
+    updateWheel(aEvent, aEvent->position().toPoint().x());
+}
+
+void TimeLineWidget::updateWheel(QWheelEvent* aEvent, int aCursorX) {
     aEvent->ignore();
     QPoint viewTrans = viewportTransform();
-    const QPoint cursor = aEvent->position().toPoint();
+    const QPoint cursor(aCursorX, 0);
     mInner->updateWheel(aEvent);
     onZoomChanged(mInner->zoomValue());
     const QRect rectNext = mInner->rect();
@@ -495,6 +622,11 @@ void TimeLineWidget::wheelEvent(QWheelEvent* aEvent) {
 
 void TimeLineWidget::resizeEvent(QResizeEvent* aEvent) {
     QScrollArea::resizeEvent(aEvent);
+    if (mRulerWidget) {
+        mRulerWidget->setGeometry(
+            viewport()->geometry().left(), 0, viewport()->width(), ctrl::TimeLineEditor::kTimeRulerHeight
+        );
+    }
     updateCamera();
 }
 

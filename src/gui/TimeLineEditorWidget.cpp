@@ -1,6 +1,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QActionGroup>
+#include <QAbstractScrollArea>
 #include "core/TimeKeyExpans.h"
 #include "gui/TimeLineEditorWidget.h"
 #include "gui/MouseSetting.h"
@@ -19,6 +20,7 @@ namespace gui {
 TimeCursor::TimeCursor(QWidget* aParent):
     QWidget(aParent), mBodyColor(QColor(230, 230, 230, 180)), mEdgeColor(QColor(80, 80, 80, 180)) {
     this->setAutoFillBackground(false);
+    this->setAttribute(Qt::WA_TransparentForMouseEvents);
 }
 
 void TimeCursor::setCursorPos(const QPoint& aPos, int aHeight) {
@@ -68,7 +70,7 @@ TimeLineEditorWidget::TimeLineEditorWidget(ViaPoint& aViaPoint, QWidget* aParent
     mProjectAttrSlot(),
     mEditor(),
     mCamera(),
-    mTimeCursor(this),
+    mTimeCursor(aParent),
     mKeyCommandMap(*aViaPoint.keyCommandMap()),
     mCopyKey(),
     mPasteKey(),
@@ -89,7 +91,9 @@ TimeLineEditorWidget::TimeLineEditorWidget(ViaPoint& aViaPoint, QWidget* aParent
     this->setMouseTracking(true);
     this->setContextMenuPolicy(Qt::CustomContextMenu);
 
-    this->connect(this, &QWidget::customContextMenuRequested, this, &TimeLineEditorWidget::onContextMenuRequested);
+    this->connect(this, &QWidget::customContextMenuRequested, this, [this](const QPoint& aPos) {
+        onContextMenuRequested(aPos);
+    });
 
     {
         mCopyKey = new QAction(tr("Copy key"), this);
@@ -249,14 +253,24 @@ void TimeLineEditorWidget::setCurrentFrameLabelVisible(bool aVisible) {
         return;
     mCurrentFrameLabelVisible = aVisible;
     update();
+    if (parentWidget())
+        parentWidget()->update();
 }
 
 void TimeLineEditorWidget::updateTimeCursorPos() {
     if (mCamera) {
         auto pos = mEditor->currentTimeCursorPos();
-        mTimeCursor.setCursorPos(
-            QPoint(pos.x(), pos.y() - static_cast<int>(mCamera->leftTopPos().y())), mCamera->screenHeight()
-        );
+        QWidget* cursorParent = mTimeCursor.parentWidget();
+        int viewportLeft = 0;
+        if (auto* scrollArea = qobject_cast<QAbstractScrollArea*>(cursorParent))
+            viewportLeft = scrollArea->viewport()->geometry().left();
+        const int screenX = pos.x() + static_cast<int>(mCamera->leftTopPos().x()) + viewportLeft;
+        int cursorHeight = mCamera->screenHeight();
+        if (auto* scrollArea = qobject_cast<QAbstractScrollArea*>(cursorParent)) {
+            const int viewportBottom = scrollArea->viewport()->geometry().bottom() + 1;
+            cursorHeight = qMax(0, viewportBottom - pos.y() - 5);
+        }
+        mTimeCursor.setCursorPos(QPoint(screenX, pos.y()), cursorHeight);
     }
 }
 
@@ -306,6 +320,59 @@ void TimeLineEditorWidget::updateLinesRecursive(QTreeWidgetItem* aItem) {
 void TimeLineEditorWidget::updateLineSelection(core::ObjectNode* aRepresent) {
     mEditor->updateRowSelection(aRepresent);
     this->update();
+}
+
+void TimeLineEditorWidget::paintRuler(QPainter& aPainter, const QRect& aRect) {
+    if (!mCamera)
+        return;
+
+    aPainter.save();
+    aPainter.setClipRect(aRect);
+    aPainter.translate(mCamera->leftTopPos().x(), mCamera->leftTopPos().y());
+    mEditor->renderHeader(aPainter, *mCamera, mTimelineTheme);
+    drawOnionSkinMarkers(aPainter);
+    aPainter.restore();
+    drawCurrentFrameLabel(aPainter);
+}
+
+void TimeLineEditorWidget::showRulerContextMenu(const QPoint& aPos, const QPoint& aGlobalPos) {
+    onContextMenuRequested(aPos, aGlobalPos, true);
+}
+
+void TimeLineEditorWidget::raiseTimeCursor() { mTimeCursor.raise(); }
+
+bool TimeLineEditorWidget::beginRulerFlagDrag(const QPoint& aPos) {
+    if (!mOnionSkinSettings.enabled || mOnionSkinSettings.mode != OnionSkinMode::Fixed)
+        return false;
+
+    const int frameCount = mEditor->maxFrame() + 1;
+    if (frameCount <= 1)
+        return false;
+
+    const int previousFrame = qBound(0, mOnionSkinSettings.fixedPreviousFrame, frameCount - 1);
+    const int nextFrame = qBound(0, mOnionSkinSettings.fixedNextFrame, frameCount - 1);
+    const int previousDistance = qAbs(aPos.x() - mEditor->frameToPixel(previousFrame));
+    const int nextDistance = qAbs(aPos.x() - mEditor->frameToPixel(nextFrame));
+    if (qMin(previousDistance, nextDistance) > 8)
+        return false;
+
+    mDraggingFixedFlag = true;
+    mDraggingPreviousFlag = previousDistance <= nextDistance;
+    return true;
+}
+
+bool TimeLineEditorWidget::updateRulerFlagDrag(const QPoint& aPos) {
+    if (!mDraggingFixedFlag)
+        return false;
+    setOnionSkinFlag(mDraggingPreviousFlag, mEditor->pixelToFrame(aPos.x()));
+    return true;
+}
+
+bool TimeLineEditorWidget::endRulerFlagDrag() {
+    if (!mDraggingFixedFlag)
+        return false;
+    mDraggingFixedFlag = false;
+    return true;
 }
 
 bool TimeLineEditorWidget::updateCursor(const core::AbstractCursor& aCursor) {
@@ -366,8 +433,6 @@ void TimeLineEditorWidget::paintEvent(QPaintEvent* aEvent) {
             painter, *mCamera, mTimelineTheme, aEvent->rect(), mProject ? mProject->extremeMarkers() : emptyMarkers
         );
         drawTimeLineBoundaries(painter);
-        drawOnionSkinMarkers(painter);
-        drawCurrentFrameLabel(painter);
     }
     painter.end();
 }
@@ -384,11 +449,10 @@ void TimeLineEditorWidget::drawCurrentFrameLabel(QPainter& aPainter) const {
     const int padding = 4;
     const int boxWidth = textSize.width() + padding * 2;
     const int boxHeight = textSize.height();
-    const int cursorX = mEditor->currentTimeCursorPos().x() - static_cast<int>(mCamera->leftTopPos().x());
-    int left = cursorX - boxWidth / 2;
-    left = qBound(0, left, qMax(0, width() - boxWidth));
+    const int cursorX = mEditor->currentTimeCursorPos().x() + static_cast<int>(mCamera->leftTopPos().x());
+    const int left = qBound(0, cursorX - boxWidth / 2, qMax(0, mCamera->screenWidth() - boxWidth));
 
-    const QRect box(left, timeRulerTop(), boxWidth, boxHeight);
+    const QRect box(left, 0, boxWidth, boxHeight);
     aPainter.save();
     aPainter.setFont(labelFont);
     aPainter.setPen(QPen(QColor("#202020"), 1));
@@ -494,45 +558,6 @@ void TimeLineEditorWidget::drawOnionSkinMarkers(QPainter& aPainter) const {
     }
 }
 
-void TimeLineEditorWidget::mousePressEvent(QMouseEvent* aEvent) {
-    if (aEvent->button() == Qt::LeftButton && (aEvent->modifiers() & Qt::AltModifier) &&
-        mOnionSkinSettings.enabled && mOnionSkinSettings.mode == OnionSkinMode::Fixed &&
-        isInTimeRuler(aEvent->pos())) {
-        const int frameCount = mEditor->maxFrame() + 1;
-        if (frameCount > 1) {
-            const int previousFrame = qBound(0, mOnionSkinSettings.fixedPreviousFrame, frameCount - 1);
-            const int nextFrame = qBound(0, mOnionSkinSettings.fixedNextFrame, frameCount - 1);
-            const int previousDistance = qAbs(aEvent->pos().x() - mEditor->frameToPixel(previousFrame));
-            const int nextDistance = qAbs(aEvent->pos().x() - mEditor->frameToPixel(nextFrame));
-            if (qMin(previousDistance, nextDistance) <= 8) {
-                mDraggingFixedFlag = true;
-                mDraggingPreviousFlag = previousDistance <= nextDistance;
-                aEvent->accept();
-                return;
-            }
-        }
-    }
-    QWidget::mousePressEvent(aEvent);
-}
-
-void TimeLineEditorWidget::mouseMoveEvent(QMouseEvent* aEvent) {
-    if (mDraggingFixedFlag && (aEvent->buttons() & Qt::LeftButton) && (aEvent->modifiers() & Qt::AltModifier)) {
-        setOnionSkinFlag(mDraggingPreviousFlag, mEditor->pixelToFrame(aEvent->pos().x()));
-        aEvent->accept();
-        return;
-    }
-    QWidget::mouseMoveEvent(aEvent);
-}
-
-void TimeLineEditorWidget::mouseReleaseEvent(QMouseEvent* aEvent) {
-    if (mDraggingFixedFlag && aEvent->button() == Qt::LeftButton) {
-        mDraggingFixedFlag = false;
-        aEvent->accept();
-        return;
-    }
-    QWidget::mouseReleaseEvent(aEvent);
-}
-
 void TimeLineEditorWidget::setOnionSkinFlag(bool aPrevious, int aFrame) {
     const int frameCount = mEditor->maxFrame() + 1;
     if (frameCount <= 0)
@@ -583,15 +608,6 @@ void TimeLineEditorWidget::resetTimeLineBoundaries() {
     onTimeLineBoundarySettingsChanged(mTimeLineBoundarySettings);
 }
 
-int TimeLineEditorWidget::timeRulerTop() const {
-    return mCamera ? -static_cast<int>(mCamera->leftTopPos().y()) : 0;
-}
-
-bool TimeLineEditorWidget::isInTimeRuler(const QPoint& aPos) const {
-    const int top = timeRulerTop();
-    return aPos.y() >= top && aPos.y() < top + ctrl::TimeLineEditor::kTimeRulerHeight;
-}
-
 void TimeLineEditorWidget::onTimeLineModified(core::TimeLineEvent&, bool) {
     if (!mOnPasting) {
         mCopyTargets = core::TimeLineEvent();
@@ -606,9 +622,10 @@ void TimeLineEditorWidget::onProjectAttributeModified(core::ProjectEvent&, bool)
     mCopyTargets = core::TimeLineEvent();
 }
 
-void TimeLineEditorWidget::onContextMenuRequested(const QPoint& aPos) {
+void TimeLineEditorWidget::onContextMenuRequested(const QPoint& aPos, const QPoint& aGlobalPos, bool aIsRuler) {
     QMenu menu(this);
-    if (isInTimeRuler(aPos) && mProject) {
+    const QPoint globalPos = aGlobalPos.isNull() ? this->mapToGlobal(aPos) : aGlobalPos;
+    if (aIsRuler && mProject) {
         const int frame = mEditor->pixelToFrame(aPos.x());
 
         auto* playMode = menu.addMenu(tr("Play mode"));
@@ -665,7 +682,7 @@ void TimeLineEditorWidget::onContextMenuRequested(const QPoint& aPos) {
         connect(setFlagA, &QAction::triggered, this, [this, frame]() { setOnionSkinFlag(true, frame); });
         connect(setFlagB, &QAction::triggered, this, [this, frame]() { setOnionSkinFlag(false, frame); });
 
-        menu.exec(this->mapToGlobal(aPos));
+        menu.exec(globalPos);
         return;
     }
 
@@ -683,7 +700,7 @@ void TimeLineEditorWidget::onContextMenuRequested(const QPoint& aPos) {
         mPasteKey->setEnabled(mCopyTargets.hasAnyTargets());
         menu.addAction(mPasteKey);
     }
-    menu.exec(this->mapToGlobal(aPos));
+    menu.exec(globalPos);
     this->update();
 }
 

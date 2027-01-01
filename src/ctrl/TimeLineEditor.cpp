@@ -748,11 +748,7 @@ int TimeLineEditor::zoomValue() const { return mTimeScale.zoomValue(); }
 void TimeLineEditor::setZoomValue(int aValue) { mTimeScale.setZoomValue(aValue); }
 
 QSize TimeLineEditor::modelSpaceSize() const {
-    int height = kTimeRulerHeight;
-
-    if (!mRows.empty()) {
-        height += mRows.back().rect.bottom() - mRows.front().rect.top();
-    }
+    int height = mRows.empty() ? 0 : mRows.back().rect.bottom();
 
     const int width = mTimeScale.maxPixelWidth() + 2 * kTimeLineMargin;
 
@@ -760,6 +756,22 @@ QSize TimeLineEditor::modelSpaceSize() const {
 }
 
 QPoint TimeLineEditor::currentTimeCursorPos() const { return mTimeCurrent.handlePos(); }
+
+void TimeLineEditor::renderHeader(QPainter& aPainter, const CameraInfo& aCamera, theme::TimeLine& aTheme) {
+    if (aCamera.screenWidth() < 2 * kTimeLineMargin)
+        return;
+
+    const QRect cameraRect(-aCamera.leftTopPos().toPoint(), aCamera.screenSize());
+    const int margin = kTimeLineMargin;
+    const int bgn = mTimeScale.frame(cameraRect.left() - margin - 5);
+    const int end = mTimeScale.frame(cameraRect.right() - margin + 5);
+
+    time::Renderer renderer(aPainter, aCamera, aTheme);
+    renderer.setMargin(margin);
+    renderer.setRange(util::Range(bgn, end));
+    renderer.setTimeScale(mTimeScale);
+    renderer.renderHeader(kTimeRulerHeight, kTimeLineFpsA);
+}
 
 void TimeLineEditor::render(
     QPainter& aPainter, const CameraInfo& aCamera, theme::TimeLine& aTheme, const QRect& aCullRect,
@@ -781,7 +793,6 @@ void TimeLineEditor::render(
     renderer.setTimeScale(mTimeScale);
 
     renderer.renderLines(mRows, camRect, cullRect, aExtremeMarkers);
-    renderer.renderHeader(kTimeRulerHeight, kTimeLineFpsA);
     // renderer.renderHandle(mTimeCurrent.handlePos(), mTimeCurrent.handleRange());
 
     if (mShowSelectionRange) {

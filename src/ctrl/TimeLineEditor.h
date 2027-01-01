@@ -43,6 +43,7 @@ public:
     void clearRows();
     void pushRow(core::ObjectNode* aNode, util::Range aWorldTB, bool aClosedFolder);
     void updateRowSelection(const core::ObjectNode* aRepresent);
+    void renderHeader(QPainter& aPainter, const core::CameraInfo& aCamera, theme::TimeLine& aTheme);
     void render(
         QPainter& aPainter, const core::CameraInfo& aCamera, theme::TimeLine& aTheme, const QRect& aCullRect,
         const QSet<int>& aExtremeMarkers

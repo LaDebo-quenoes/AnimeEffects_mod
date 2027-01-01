@@ -18,6 +18,8 @@
 #include "gui/ViaPoint.h"
 #include "gui/GUIResources.h"
 
+class QContextMenuEvent;
+
 namespace gui {
 
 class TimeLineWidget: public QScrollArea {
@@ -82,6 +84,7 @@ private:
     void updateCamera();
     void updateCursor(const core::AbstractCursor& aCursor);
     void zoomAt(int aDelta, int aCursorX);
+    void updateWheel(QWheelEvent* aEvent, int aCursorX);
     void onPlayBackUpdated();
     void navigateToExtreme(bool aNext);
     void onThemeUpdated(theme::Theme&);
@@ -97,6 +100,7 @@ private:
     core::AbstractCursor mAbstractCursor;
     int mVerticalScrollValue;
     int mHorizontalScrollValue;
+    QWidget* mRulerWidget;
     bool mSpacePressed;
     bool mPanningHorizontalScrollBar;
     int mPanStartX;

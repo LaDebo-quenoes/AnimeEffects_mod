@@ -9,6 +9,7 @@ on:
       - import_export_test
       - mod152f
       - Prototipo_Toolbox
+      - Prot_TimelineFix
   workflow_dispatch:
 
 jobs:

@@ -8,6 +8,7 @@
 #include <QModelIndexList>
 #include <QSignalBlocker>
 #include <QTreeWidgetItemIterator>
+#include <QTimer>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QComboBox>
@@ -500,6 +501,7 @@ void ObjectTreeWidget::selectNode(core::ObjectNode* aNode) {
     }
     scrollToItem(targetItem);
     onSelectionChanged(aNode);
+    scheduleTimelineUpdate();
 }
 
 void ObjectTreeWidget::exportSelectedLayers() {
@@ -657,11 +659,20 @@ void ObjectTreeWidget::importLayers() {
 void ObjectTreeWidget::notifyViewUpdated() {
     onTreeViewUpdated(this->topLevelItem(0));
     onScrollUpdated(scrollHeight());
+    scheduleTimelineUpdate();
 }
 
 void ObjectTreeWidget::notifyRestructure() {
     onTreeViewUpdated(this->topLevelItem(0));
     onScrollUpdated(scrollHeight());
+    scheduleTimelineUpdate();
+}
+
+void ObjectTreeWidget::scheduleTimelineUpdate() {
+    QTimer::singleShot(0, this, [this]() {
+        onTreeViewUpdated(this->topLevelItem(0));
+        onScrollUpdated(scrollHeight());
+    });
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -892,6 +903,7 @@ void ObjectTreeWidget::onItemExpanded(QTreeWidgetItem* aItem) {
 void ObjectTreeWidget::onItemSelectionChanged() {
     core::ObjectNode* representNode = findSelectingRepresentNode();
     onSelectionChanged(representNode);
+    scheduleTimelineUpdate();
 }
 
 void ObjectTreeWidget::onContextMenuRequested(const QPoint& aPos) {
@@ -1497,8 +1509,11 @@ void ObjectTreeWidget::showEvent(QShowEvent* aEvent) {
     QTreeWidget::showEvent(aEvent);
 
     if (this->horizontalScrollBar()) {
-        this->setViewportMargins(0, 0, 0, this->horizontalScrollBar()->sizeHint().height());
+        this->setViewportMargins(
+            0, ctrl::TimeLineEditor::kTimeRulerHeight, 0, this->horizontalScrollBar()->sizeHint().height()
+        );
     }
+    scheduleTimelineUpdate();
 }
 
 void ObjectTreeWidget::dragMoveEvent(QDragMoveEvent* aEvent) {
@@ -1785,6 +1800,7 @@ void ObjectTreeWidget::mouseReleaseEvent(QMouseEvent* aEvent) {
 void ObjectTreeWidget::resizeEvent(QResizeEvent* aEvent) {
     QTreeWidget::resizeEvent(aEvent);
     onScrollUpdated(scrollHeight());
+    scheduleTimelineUpdate();
 }
 
 void ObjectTreeWidget::scrollTo(const QModelIndex& aIndex, ScrollHint aHint) {
