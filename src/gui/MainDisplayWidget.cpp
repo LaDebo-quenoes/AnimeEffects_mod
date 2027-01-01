@@ -26,6 +26,7 @@
 #include "core/ClippingFrame.h"
 #include "core/LayerNode.h"
 #include "gui/MainDisplayWidget.h"
+#include "gui/TimeLineDiagnosticLog.h"
 #include "gui/ProjectHook.h"
 #include "gui/ViaPoint.h"
 #include "gui/ProjectTabBar.h"
@@ -1340,6 +1341,13 @@ void MainDisplayWidget::mousePressEvent(QMouseEvent* aEvent) {
                 QVector2D(aEvent->pos()), mRenderInfo->camera, mRenderInfo->time, mLayerPickerCacheDirty
             );
             mLayerPickerCacheDirty = false;
+            if (TimeLineDiagnosticLog::isEnabled()) {
+                QJsonObject details;
+                details.insert(QStringLiteral("canvasX"), aEvent->pos().x());
+                details.insert(QStringLiteral("canvasY"), aEvent->pos().y());
+                details.insert(QStringLiteral("layerName"), layer ? layer->name() : QString());
+                TimeLineDiagnosticLog::record(QStringLiteral("canvas.altClick.layerPick"), details);
+            }
             if (layer) {
                 mHoveredLayerName = layer->name();
                 onLayerSelectionRequested(layer);

@@ -6,6 +6,7 @@
 #include <QStyleOptionSlider>
 #include "gui/TimeLineWidget.h"
 #include "gui/PlayBackWidget.h"
+#include "gui/TimeLineDiagnosticLog.h"
 
 namespace gui {
 
@@ -284,6 +285,21 @@ void TimeLineWidget::updateCamera() {
     mCameraInfo.setLeftTopPos(QVector2D(viewportTransform()));
     mCameraInfo.setScale(1.0f);
     mInner->updateCamera(mCameraInfo);
+
+    if (TimeLineDiagnosticLog::isEnabled()) {
+        QJsonObject details;
+        details.insert(QStringLiteral("cameraScrollX"), mCameraInfo.leftTopPos().x());
+        details.insert(QStringLiteral("cameraScrollY"), mCameraInfo.leftTopPos().y());
+        details.insert(QStringLiteral("cameraWidth"), mCameraInfo.screenWidth());
+        details.insert(QStringLiteral("cameraHeight"), mCameraInfo.screenHeight());
+        details.insert(QStringLiteral("viewportWidth"), viewport()->width());
+        details.insert(QStringLiteral("viewportHeight"), viewport()->height());
+        details.insert(QStringLiteral("innerWidth"), mInner->width());
+        details.insert(QStringLiteral("innerHeight"), mInner->height());
+        details.insert(QStringLiteral("verticalScrollValue"), verticalScrollBar()->value());
+        details.insert(QStringLiteral("verticalScrollMaximum"), verticalScrollBar()->maximum());
+        TimeLineDiagnosticLog::record(QStringLiteral("timeline.camera"), details);
+    }
 }
 
 void TimeLineWidget::updateCursor(const core::AbstractCursor& aCursor) {
@@ -299,6 +315,14 @@ void TimeLineWidget::onTreeViewUpdated(QTreeWidgetItem* aTopNode) { mInner->upda
 void TimeLineWidget::onScrollUpdated(int aValue) {
     this->verticalScrollBar()->setValue(aValue);
     mVerticalScrollValue = this->verticalScrollBar()->value();
+
+    if (TimeLineDiagnosticLog::isEnabled()) {
+        QJsonObject details;
+        details.insert(QStringLiteral("requestedOffset"), aValue);
+        details.insert(QStringLiteral("effectiveScrollBarValue"), mVerticalScrollValue);
+        details.insert(QStringLiteral("scrollBarMaximum"), verticalScrollBar()->maximum());
+        TimeLineDiagnosticLog::record(QStringLiteral("timeline.scroll.sync"), details);
+    }
     updateCamera();
 }
 
@@ -485,6 +509,16 @@ void TimeLineWidget::wheelEvent(QWheelEvent* aEvent) {
     aEvent->ignore();
     QPoint viewTrans = viewportTransform();
     const QPoint cursor = aEvent->position().toPoint();
+
+    if (TimeLineDiagnosticLog::isEnabled()) {
+        QJsonObject details;
+        details.insert(QStringLiteral("angleDeltaY"), aEvent->angleDelta().y());
+        details.insert(QStringLiteral("modifiers"), static_cast<int>(aEvent->modifiers()));
+        details.insert(QStringLiteral("cursorX"), cursor.x());
+        details.insert(QStringLiteral("scrollXBefore"), horizontalScrollBar()->value());
+        TimeLineDiagnosticLog::record(QStringLiteral("timeline.wheel"), details);
+    }
+
     mInner->updateWheel(aEvent);
     onZoomChanged(mInner->zoomValue());
     const QRect rectNext = mInner->rect();
@@ -495,6 +529,14 @@ void TimeLineWidget::wheelEvent(QWheelEvent* aEvent) {
 
 void TimeLineWidget::resizeEvent(QResizeEvent* aEvent) {
     QScrollArea::resizeEvent(aEvent);
+    if (TimeLineDiagnosticLog::isEnabled()) {
+        QJsonObject details;
+        details.insert(QStringLiteral("width"), width());
+        details.insert(QStringLiteral("height"), height());
+        details.insert(QStringLiteral("viewportWidth"), viewport()->width());
+        details.insert(QStringLiteral("viewportHeight"), viewport()->height());
+        TimeLineDiagnosticLog::record(QStringLiteral("timeline.resize"), details);
+    }
     updateCamera();
 }
 

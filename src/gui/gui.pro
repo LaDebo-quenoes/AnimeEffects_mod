@@ -65,6 +65,7 @@ SOURCES += \
     ObjectTreeWidget.cpp \
     PlayBackWidget.cpp \
     PropertyWidget.cpp \
+    TimeLineDiagnosticLog.cpp \
     TimeLineEditorWidget.cpp \
     TimeLineInfoWidget.cpp \
     TimeLineWidget.cpp \
@@ -136,6 +137,7 @@ HEADERS += \
     ObjectTreeWidget.h \
     PlayBackWidget.h \
     PropertyWidget.h \
+    TimeLineDiagnosticLog.h \
     TimeLineEditorWidget.h \
     TimeLineInfoWidget.h \
     TimeLineWidget.h \

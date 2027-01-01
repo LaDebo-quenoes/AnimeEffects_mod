@@ -3,6 +3,7 @@
 #include <QActionGroup>
 #include "core/TimeKeyExpans.h"
 #include "gui/TimeLineEditorWidget.h"
+#include "gui/TimeLineDiagnosticLog.h"
 #include "gui/MouseSetting.h"
 #include "gui/obj/obj_Item.h"
 #include "qapplication.h"
@@ -267,18 +268,37 @@ void TimeLineEditorWidget::updateCamera(const core::CameraInfo& aCamera) {
 }
 
 void TimeLineEditorWidget::updateLines(QTreeWidgetItem* aTopNode) {
-    mEditor->clearRows();
+    QJsonObject details;
+    if (TimeLineDiagnosticLog::isEnabled()) {
+        details.insert(QStringLiteral("topItem"), TimeLineDiagnosticLog::itemPath(aTopNode));
+        details.insert(QStringLiteral("topExpanded"), aTopNode && aTopNode->isExpanded());
+        details.insert(QStringLiteral("topChildCount"), aTopNode ? aTopNode->childCount() : 0);
+        details.insert(QStringLiteral("cameraScrollY"), mCamera ? mCamera->leftTopPos().y() : 0);
+        TimeLineDiagnosticLog::record(QStringLiteral("timeline.rows.rebuild.begin"), details);
+    }
 
-    if (!aTopNode || !aTopNode->isExpanded())
+    mEditor->clearRows();
+    int rowCount = 0;
+
+    if (!aTopNode || !aTopNode->isExpanded()) {
+        if (TimeLineDiagnosticLog::isEnabled()) {
+            details.insert(QStringLiteral("rowCount"), rowCount);
+            TimeLineDiagnosticLog::record(QStringLiteral("timeline.rows.rebuild.end"), details);
+        }
         return;
+    }
 
     for (int i = 0; i < aTopNode->childCount(); ++i) {
-        updateLinesRecursive(aTopNode->child(i));
+        updateLinesRecursive(aTopNode->child(i), rowCount);
     }
     updateSize();
+    if (TimeLineDiagnosticLog::isEnabled()) {
+        details.insert(QStringLiteral("rowCount"), rowCount);
+        TimeLineDiagnosticLog::record(QStringLiteral("timeline.rows.rebuild.end"), details);
+    }
 }
 
-void TimeLineEditorWidget::updateLinesRecursive(QTreeWidgetItem* aItem) {
+void TimeLineEditorWidget::updateLinesRecursive(QTreeWidgetItem* aItem, int& aRowCount) {
     if (!aItem)
         return;
 
@@ -292,13 +312,28 @@ void TimeLineEditorWidget::updateLinesRecursive(QTreeWidgetItem* aItem) {
         const int b = vrect.bottom() + screenTop;
 
         mEditor->pushRow(&objItem->node(), util::Range(t, b), isClosedFolder);
+        ++aRowCount;
+
+        if (TimeLineDiagnosticLog::isEnabled()) {
+            QJsonObject rowDetails;
+            rowDetails.insert(QStringLiteral("layerPath"), TimeLineDiagnosticLog::itemPath(aItem));
+            rowDetails.insert(QStringLiteral("expanded"), aItem->isExpanded());
+            rowDetails.insert(QStringLiteral("closedFolderRow"), isClosedFolder);
+            rowDetails.insert(QStringLiteral("treeVisible"), !vrect.isEmpty());
+            rowDetails.insert(QStringLiteral("treeTop"), vrect.top());
+            rowDetails.insert(QStringLiteral("treeBottom"), vrect.bottom());
+            rowDetails.insert(QStringLiteral("cameraScrollY"), screenTop);
+            rowDetails.insert(QStringLiteral("timelineTop"), t);
+            rowDetails.insert(QStringLiteral("timelineBottom"), b);
+            TimeLineDiagnosticLog::record(QStringLiteral("timeline.rows.row"), rowDetails);
+        }
     }
 
     if (!aItem->isExpanded())
         return;
 
     for (int i = 0; i < aItem->childCount(); ++i) {
-        updateLinesRecursive(aItem->child(i));
+        updateLinesRecursive(aItem->child(i), aRowCount);
     }
     updateSize();
 }
@@ -306,6 +341,14 @@ void TimeLineEditorWidget::updateLinesRecursive(QTreeWidgetItem* aItem) {
 void TimeLineEditorWidget::updateLineSelection(core::ObjectNode* aRepresent) {
     mEditor->updateRowSelection(aRepresent);
     this->update();
+
+    if (TimeLineDiagnosticLog::isEnabled()) {
+        QJsonObject details;
+        details.insert(QStringLiteral("layerName"), aRepresent ? aRepresent->name() : QString());
+        details.insert(QStringLiteral("cameraScrollY"), mCamera ? mCamera->leftTopPos().y() : 0);
+        details.insert(QStringLiteral("cameraHeight"), mCamera ? mCamera->screenHeight() : 0);
+        TimeLineDiagnosticLog::record(QStringLiteral("timeline.selection"), details);
+    }
 }
 
 bool TimeLineEditorWidget::updateCursor(const core::AbstractCursor& aCursor) {

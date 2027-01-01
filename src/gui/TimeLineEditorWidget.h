@@ -114,7 +114,7 @@ private:
     int timeRulerTop() const;
     bool isInTimeRuler(const QPoint& aPos) const;
     void updateSize();
-    void updateLinesRecursive(QTreeWidgetItem* aItem);
+    void updateLinesRecursive(QTreeWidgetItem* aItem, int& aRowCount);
     virtual void paintEvent(QPaintEvent* aEvent);
     virtual void mousePressEvent(QMouseEvent* aEvent);
     virtual void mouseMoveEvent(QMouseEvent* aEvent);

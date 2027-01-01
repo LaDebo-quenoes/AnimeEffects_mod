@@ -8,6 +8,9 @@
 #include <QModelIndexList>
 #include <QSignalBlocker>
 #include <QTreeWidgetItemIterator>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QTimer>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QComboBox>
@@ -49,6 +52,7 @@
 #include "ctrl/TimeLineRow.h"
 #include "ctrl/CmndName.h"
 #include "gui/ObjectTreeWidget.h"
+#include "gui/TimeLineDiagnosticLog.h"
 #include "gui/MainMenuBar.h"
 #include "gui/ResourceDialog.h"
 #include "gui/ProjectHook.h"
@@ -500,6 +504,26 @@ void ObjectTreeWidget::selectNode(core::ObjectNode* aNode) {
     }
     scrollToItem(targetItem);
     onSelectionChanged(aNode);
+
+    if (TimeLineDiagnosticLog::isEnabled()) {
+        QJsonObject details;
+        details.insert(QStringLiteral("layerPath"), TimeLineDiagnosticLog::itemPath(targetItem));
+        details.insert(QStringLiteral("itemTop"), visualItemRect(targetItem).top());
+        details.insert(QStringLiteral("itemBottom"), visualItemRect(targetItem).bottom());
+        details.insert(QStringLiteral("verticalScrollValue"), verticalScrollBar()->value());
+        details.insert(QStringLiteral("verticalScrollMaximum"), verticalScrollBar()->maximum());
+        TimeLineDiagnosticLog::record(QStringLiteral("tree.selectNode"), details);
+        recordTimelineDiagnosticTree(QStringLiteral("tree.afterSelectNode"));
+
+        const QString selectedPath = TimeLineDiagnosticLog::itemPath(targetItem);
+        QTimer::singleShot(0, this, [this, selectedPath]() {
+            QJsonObject delayedDetails;
+            delayedDetails.insert(QStringLiteral("layerPath"), selectedPath);
+            delayedDetails.insert(QStringLiteral("verticalScrollValue"), verticalScrollBar()->value());
+            recordTimelineDiagnosticTree(QStringLiteral("tree.afterSelectNode.layoutSettled"));
+            TimeLineDiagnosticLog::record(QStringLiteral("tree.selection.layoutSettled"), delayedDetails);
+        });
+    }
 }
 
 void ObjectTreeWidget::exportSelectedLayers() {
@@ -657,11 +681,58 @@ void ObjectTreeWidget::importLayers() {
 void ObjectTreeWidget::notifyViewUpdated() {
     onTreeViewUpdated(this->topLevelItem(0));
     onScrollUpdated(scrollHeight());
+    recordTimelineDiagnosticTree(QStringLiteral("tree.viewUpdated"));
 }
 
 void ObjectTreeWidget::notifyRestructure() {
     onTreeViewUpdated(this->topLevelItem(0));
     onScrollUpdated(scrollHeight());
+    recordTimelineDiagnosticTree(QStringLiteral("tree.restructured"));
+}
+
+void ObjectTreeWidget::recordTimelineDiagnosticTree(const QString& aEvent) const {
+    if (!TimeLineDiagnosticLog::isEnabled())
+        return;
+
+    QJsonObject details;
+    details.insert(QStringLiteral("widgetWidth"), width());
+    details.insert(QStringLiteral("widgetHeight"), height());
+    details.insert(QStringLiteral("viewportWidth"), viewport()->width());
+    details.insert(QStringLiteral("viewportHeight"), viewport()->height());
+    details.insert(QStringLiteral("scrollValue"), verticalScrollBar()->value());
+    details.insert(QStringLiteral("scrollMaximum"), verticalScrollBar()->maximum());
+    details.insert(QStringLiteral("topItemOffset"), scrollHeight());
+
+    QJsonArray rows;
+    int itemCount = 0;
+    QTreeWidgetItemIterator iterator(const_cast<ObjectTreeWidget*>(this));
+    while (*iterator) {
+        QTreeWidgetItem* item = *iterator;
+        const QRect rect = visualItemRect(item);
+        ++itemCount;
+        if (rect.isEmpty() || !viewport()->rect().intersects(rect)) {
+            ++iterator;
+            continue;
+        }
+
+        int depth = 0;
+        for (QTreeWidgetItem* parent = item->parent(); parent; parent = parent->parent())
+            ++depth;
+
+        QJsonObject row;
+        row.insert(QStringLiteral("layerPath"), TimeLineDiagnosticLog::itemPath(item));
+        row.insert(QStringLiteral("depth"), depth);
+        row.insert(QStringLiteral("expanded"), item->isExpanded());
+        row.insert(QStringLiteral("selected"), item->isSelected());
+        row.insert(QStringLiteral("top"), rect.top());
+        row.insert(QStringLiteral("bottom"), rect.bottom());
+        rows.append(row);
+        ++iterator;
+    }
+    details.insert(QStringLiteral("itemCount"), itemCount);
+    details.insert(QStringLiteral("visibleRowCount"), rows.size());
+    details.insert(QStringLiteral("rows"), rows);
+    TimeLineDiagnosticLog::record(aEvent, details);
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -876,22 +947,31 @@ void ObjectTreeWidget::onItemDoubleClicked(QTreeWidgetItem* aItem, int aColumn) 
 }
 
 void ObjectTreeWidget::onItemCollapsed(QTreeWidgetItem* aItem) {
-    (void)aItem;
     endRenameEditor();
 
+    if (TimeLineDiagnosticLog::isEnabled()) {
+        QJsonObject details;
+        details.insert(QStringLiteral("folderPath"), TimeLineDiagnosticLog::itemPath(aItem));
+        TimeLineDiagnosticLog::record(QStringLiteral("tree.folder.collapsed"), details);
+    }
     notifyViewUpdated();
 }
 
 void ObjectTreeWidget::onItemExpanded(QTreeWidgetItem* aItem) {
-    (void)aItem;
     endRenameEditor();
 
+    if (TimeLineDiagnosticLog::isEnabled()) {
+        QJsonObject details;
+        details.insert(QStringLiteral("folderPath"), TimeLineDiagnosticLog::itemPath(aItem));
+        TimeLineDiagnosticLog::record(QStringLiteral("tree.folder.expanded"), details);
+    }
     notifyViewUpdated();
 }
 
 void ObjectTreeWidget::onItemSelectionChanged() {
     core::ObjectNode* representNode = findSelectingRepresentNode();
     onSelectionChanged(representNode);
+    recordTimelineDiagnosticTree(QStringLiteral("tree.selectionChanged"));
 }
 
 void ObjectTreeWidget::onContextMenuRequested(const QPoint& aPos) {
@@ -1611,8 +1691,10 @@ void ObjectTreeWidget::rowsInserted(const QModelIndex& aParent, int aStart, int 
 
 void ObjectTreeWidget::scrollContentsBy(int aDx, int aDy) {
     QTreeWidget::scrollContentsBy(aDx, aDy);
-    if (aDy != 0)
+    if (aDy != 0) {
         onScrollUpdated(scrollHeight());
+        recordTimelineDiagnosticTree(QStringLiteral("tree.scroll"));
+    }
 }
 
 void ObjectTreeWidget::enterEvent(QEvent* aEvent) {
@@ -1785,6 +1867,7 @@ void ObjectTreeWidget::mouseReleaseEvent(QMouseEvent* aEvent) {
 void ObjectTreeWidget::resizeEvent(QResizeEvent* aEvent) {
     QTreeWidget::resizeEvent(aEvent);
     onScrollUpdated(scrollHeight());
+    recordTimelineDiagnosticTree(QStringLiteral("tree.resize"));
 }
 
 void ObjectTreeWidget::scrollTo(const QModelIndex& aIndex, ScrollHint aHint) {

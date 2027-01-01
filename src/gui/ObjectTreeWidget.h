@@ -82,6 +82,7 @@ private:
     QModelIndex cheatDragDropPos(QPoint& aPos);
     QPoint treeTopLeftPosition() const;
     int scrollHeight() const { return -treeTopLeftPosition().y(); }
+    void recordTimelineDiagnosticTree(const QString& aEvent) const;
     void endRenameEditor();
     int itemHeight(const core::ObjectNode& aNode) const;
     bool updateItemHeights(QTreeWidgetItem* aItem);
