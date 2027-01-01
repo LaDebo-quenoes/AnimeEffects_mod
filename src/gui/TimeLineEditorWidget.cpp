@@ -336,8 +336,10 @@ void TimeLineEditorWidget::updateSize() {
         const QSize camsize = mCamera->screenSize();
         if (size.width() < camsize.width())
             size.setWidth(camsize.width());
-        if (size.height() < camsize.height())
-            size.setHeight(camsize.height());
+        const int requiredHeight =
+            camsize.height() - static_cast<int>(mCamera->leftTopPos().y());
+        if (size.height() < qMax(camsize.height(), requiredHeight))
+            size.setHeight(qMax(camsize.height(), requiredHeight));
     }
     this->resize(size);
     this->update();

@@ -279,8 +279,8 @@ void TimeLineWidget::setScrollBarValue(const QPoint& aViewportTransform) {
 }
 
 void TimeLineWidget::updateCamera() {
-    mCameraInfo.setScreenWidth(this->rect().width());
-    mCameraInfo.setScreenHeight(this->rect().height());
+    mCameraInfo.setScreenWidth(viewport()->width());
+    mCameraInfo.setScreenHeight(viewport()->height());
     mCameraInfo.setLeftTopPos(QVector2D(viewportTransform()));
     mCameraInfo.setScale(1.0f);
     mInner->updateCamera(mCameraInfo);
@@ -297,8 +297,10 @@ void TimeLineWidget::updateCursor(const core::AbstractCursor& aCursor) {
 void TimeLineWidget::onTreeViewUpdated(QTreeWidgetItem* aTopNode) { mInner->updateLines(aTopNode); }
 
 void TimeLineWidget::onScrollUpdated(int aValue) {
-    this->verticalScrollBar()->setValue(aValue);
     mVerticalScrollValue = aValue;
+    updateCamera();
+    this->verticalScrollBar()->setValue(aValue);
+    mVerticalScrollValue = this->verticalScrollBar()->value();
     updateCamera();
 }
 

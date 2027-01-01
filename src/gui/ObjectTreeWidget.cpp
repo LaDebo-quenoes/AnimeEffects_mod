@@ -8,6 +8,7 @@
 #include <QModelIndexList>
 #include <QSignalBlocker>
 #include <QTreeWidgetItemIterator>
+#include <QTimer>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QComboBox>
@@ -500,6 +501,7 @@ void ObjectTreeWidget::selectNode(core::ObjectNode* aNode) {
     }
     scrollToItem(targetItem);
     onSelectionChanged(aNode);
+    QTimer::singleShot(0, this, [this]() { notifyViewUpdated(); });
 }
 
 void ObjectTreeWidget::exportSelectedLayers() {
